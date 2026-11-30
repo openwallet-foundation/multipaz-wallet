@@ -67,6 +67,8 @@ import org.multipaz.compose.items.SegmentedItemHeadingAndContent
 import org.multipaz.compose.items.SegmentedItemHeadingAndText
 import org.multipaz.compose.items.SegmentedItemList
 import org.multipaz.crypto.EcPublicKey
+import org.multipaz.crypto.HybridKemPublicKey
+import org.multipaz.crypto.HybridPublicKey
 import org.multipaz.crypto.MlDsaPublicKey
 import org.multipaz.crypto.MlKemPublicKey
 import org.multipaz.crypto.RsaPublicKey
@@ -796,7 +798,9 @@ private suspend fun parseResponse(
                     is EcPublicKey -> pk.curve.name
                     is RsaPublicKey -> "RSA (${pk.modulus.size * 8} bits)"
                     is MlDsaPublicKey -> pk.algorithm.name
+                    is HybridPublicKey -> pk.algorithm.name
                     is MlKemPublicKey -> pk.algorithm.name
+                    is HybridKemPublicKey -> pk.algorithm.name
                 }
                 lines.add(Line("Issuer DS key", ValueText(mdocDsKeyDesc)))
                 val trustResult =
@@ -927,7 +931,9 @@ private suspend fun parseResponse(
                     is EcPublicKey -> pk.curve.name
                     is RsaPublicKey -> "RSA (${pk.modulus.size * 8} bits)"
                     is MlDsaPublicKey -> pk.algorithm.name
+                    is HybridPublicKey -> pk.algorithm.name
                     is MlKemPublicKey -> pk.algorithm.name
+                    is HybridKemPublicKey -> pk.algorithm.name
                 }
                 lines.add(Line("Issuer DS key", ValueText(sdJwtDsKeyDesc)))
                 val trustResult =

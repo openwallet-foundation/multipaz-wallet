@@ -391,7 +391,11 @@ class ViewModel {
         let byteString = data.toByteString()
         let byteArray = byteString.toByteArray(startIndex: 0, endIndex: Int32(data.count))
         let dataItem = try Cbor.shared.decode(encodedCbor: byteArray)
-        let pass = try await MpzPass.companion.fromDataItem(dataItem: dataItem, disableSignatureVerification: false)
+        let pass = try await MpzPass.companion.fromDataItem(
+            dataItem: dataItem,
+            disableSignatureVerification: false,
+            maxDecompressedSize: MpzPass.companion.DEFAULT_MAX_DECOMPRESSED_SIZE
+        )
         
         let existingDocs = try await documentStore.listDocuments(sort: false)
         if let existingDoc = existingDocs.first(where: { $0.mpzPassId == pass.uniqueId }) {

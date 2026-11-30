@@ -50,7 +50,9 @@ class ProximityPresentmentModel {
             )
         ]
         let transportOptions = MdocTransportOptions(
-            bleUseL2CAP: false
+            bleUseL2CAP: false,
+            bleExportPeripheralAddress: true,
+            bleUsePeripheralAddress: true
         )
 
         transactionTask = Task {
