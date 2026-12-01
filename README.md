@@ -75,6 +75,11 @@ platforms while maintaining consistent structural patterns:
 
 ## Dev and Prod instances
 
+This repository is intended as demonstration and reference code, not a
+supported production wallet product (see [SECURITY.md](SECURITY.md)). To
+support development and interoperability testing, the Multipaz project hosts
+two reference instances of the wallet backend:
+
 For development, we host a backend at https://dev.wallet.multipaz.org and this
 backend is configured to talk to clients compiled from source and running on
 devices that are not normally considered trustworthy e.g. Android devices with
@@ -82,9 +87,10 @@ an unlocked bootloader. In general, these wallet instances should not be trusted
 by participants in the greater Digital Credentials ecosystem, but it's still
 very useful for day-to-day development.
 
-For production, we host the backend at https://wallet.multipaz.org along with
-prebuilt APKs available at https://apps.multipaz.org. This backend will only
-accept clients running on trustworthy devices (i.e. on Android,
+For production-like testing, we host a reference backend at
+https://wallet.multipaz.org along with prebuilt APKs available at
+https://apps.multipaz.org. This backend will only accept clients running on
+trustworthy devices (i.e. on Android,
 [verified boot needs to be GREEN](https://source.android.com/docs/security/features/verifiedboot)
 among other things). The key material used to sign APKs, attestations, and other
 things is kept secret meaning that participants in the Digital Credential
@@ -211,6 +217,12 @@ characters, with exceptions to avoid breaking hyperlinks.
 Commit messages must have a "Test:" stanza detailing how the change was tested.
 
 Commit messages have a Signed-off-by line.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for our security policy, scope, and how to
+report security bugs affecting this repository or the hosted
+`*.multipaz.org` wallet servers.
 
 ## Note
 
