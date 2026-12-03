@@ -157,7 +157,6 @@ suspend fun generateVerificationLink(
         requestorId = origin,
         responseEncryptionKey = responseEncryptionKey,
         openID4VPRequest = OpenID4VP.generateRequest(
-            version = OpenID4VP.Version.DRAFT_29,
             origin = origin,
             nonce = nonce.toByteArray().toBase64Url(),
             responseEncryptionKey = responseEncryptionKey.publicKey,
