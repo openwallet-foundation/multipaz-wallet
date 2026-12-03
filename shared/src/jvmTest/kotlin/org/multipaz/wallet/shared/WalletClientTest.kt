@@ -263,10 +263,27 @@ class WalletClientTest {
         version: Long,
         shareable: Boolean = false
     ): MpzPass {
+        val now = Clock.System.now()
         val issuerKey = Crypto.createEcPrivateKey(EcCurve.P256)
+        val issuerCert = buildX509Cert(
+            publicKey = issuerKey.publicKey,
+            signingKey = AsymmetricKey.anonymous(issuerKey, Algorithm.ESP256),
+            serialNumber = ASN1Integer.fromRandom(128),
+            subject = X500Name.fromName("CN=Test SD-JWT Issuer"),
+            issuer = X500Name.fromName("CN=Test SD-JWT Issuer"),
+            validFrom = (now - 1.days).truncateToWholeSeconds(),
+            validUntil = (now + 2.days).truncateToWholeSeconds(),
+        ) {
+            includeSubjectKeyIdentifier()
+            setKeyUsage(setOf(X509KeyUsage.DIGITAL_SIGNATURE))
+        }
         val kbKey = Crypto.createEcPrivateKey(EcCurve.P256)
         val sdJwt = SdJwt.create(
-            issuerKey = AsymmetricKey.anonymous(issuerKey, Algorithm.ESP256),
+            issuerKey = AsymmetricKey.X509CertifiedExplicit(
+                certChain = X509CertChain(listOf(issuerCert)),
+                privateKey = issuerKey,
+                algorithm = Algorithm.ESP256,
+            ),
             kbKey = kbKey.publicKey,
             random = Random(0),
             claims = Json.parseToJsonElement(

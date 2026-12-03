@@ -242,7 +242,8 @@ struct ProvisioningScreen: View {
                         offerUri: offerUri,
                         clientPreferences: clientPreferences,
                         backend: backend,
-                        appData: nil // TODO
+                        appData: nil, // TODO
+                        origin: nil
                     )
                 } else if let credId = credentialId, let url = issuerUrl {
                     let clientPreferences = try await viewModel.walletClient.getOpenID4VCIClientPreferences()
