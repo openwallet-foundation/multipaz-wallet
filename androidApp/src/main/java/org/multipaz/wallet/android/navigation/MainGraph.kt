@@ -39,6 +39,13 @@ import org.multipaz.compose.cards.VerticalCardListState
 import org.multipaz.compose.document.DocumentModel
 import org.multipaz.compose.trustmanagement.TrustManagerModel
 import org.multipaz.crypto.AsymmetricKey
+import org.multipaz.crypto.EcPrivateKey
+import org.multipaz.crypto.HybridKemPrivateKey
+import org.multipaz.crypto.HybridPrivateKey
+import org.multipaz.crypto.MlDsaPrivateKey
+import org.multipaz.crypto.MlKemPrivateKey
+import org.multipaz.crypto.PrivateKey
+import org.multipaz.crypto.RsaPrivateKey
 import org.multipaz.crypto.X509Cert
 import org.multipaz.crypto.X509CertChain
 import org.multipaz.document.DocumentStore
@@ -1870,6 +1877,10 @@ fun mainGraph(
                         coroutineScope.launch {
                             try {
                                 val (keyPair, certChain) = Pkcs12.fromDer(bytes)
+                                if (!keyPair.isSigningKey()) {
+                                    keyPair.close()
+                                    throw IllegalArgumentException("PKCS#12 private key does not support signing")
+                                }
                                 settingsModel.customVerificationReaderKey.value = keyPair
                                 settingsModel.customVerificationReaderCertChain.value = certChain
                             } catch (_: Pkcs12WrongPassphraseException) {
@@ -1881,7 +1892,9 @@ fun mainGraph(
                                         textMarkdown = context.getString(R.string.request_verification_custom_reader_auth_error_invalid_file)
                                     )
                                 )
-                            } catch (e: Throwable) {
+                            } catch (e: Exception) {
+                                if (e is CancellationException) throw e
+                                Logger.w(TAG, "Error importing PKCS#12 file", e)
                                 backStack.add(
                                     ErrorDialogDestination(
                                         title = context.getString(R.string.request_verification_custom_reader_auth_error_title),
@@ -1910,6 +1923,10 @@ fun mainGraph(
                         coroutineScope.launch {
                             try {
                                 val (keyPair, certChain) = Pkcs12.fromDer(pkcs12Bytes, passphrase)
+                                if (!keyPair.isSigningKey()) {
+                                    keyPair.close()
+                                    throw IllegalArgumentException("PKCS#12 private key does not support signing")
+                                }
                                 settingsModel.customVerificationReaderKey.value = keyPair
                                 settingsModel.customVerificationReaderCertChain.value = certChain
                                 backStack.removeAt(backStack.size - 1)
@@ -1929,7 +1946,9 @@ fun mainGraph(
                                         textMarkdown = context.getString(R.string.request_verification_custom_reader_auth_error_invalid_file)
                                     )
                                 )
-                            } catch (e: Throwable) {
+                            } catch (e: Exception) {
+                                if (e is CancellationException) throw e
+                                Logger.w(TAG, "Error importing PKCS#12 file", e)
                                 backStack.removeAt(backStack.size - 1)
                                 backStack.add(
                                     ErrorDialogDestination(
@@ -2170,4 +2189,13 @@ fun mainGraph(
             else -> null
         }
     }
+}
+
+private fun PrivateKey.isSigningKey(): Boolean = when (this) {
+    is EcPrivateKey -> curve.defaultSigningAlgorithmFullySpecified.isSigning
+    is RsaPrivateKey -> true
+    is MlDsaPrivateKey -> true
+    is HybridPrivateKey -> true
+    is MlKemPrivateKey -> false
+    is HybridKemPrivateKey -> false
 }

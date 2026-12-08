@@ -69,6 +69,7 @@ import org.multipaz.presentment.PresentmentData
 import org.multipaz.presentment.PresentmentSelection
 import org.multipaz.presentment.PresentmentSource
 import org.multipaz.presentment.SimplePresentmentSource
+import org.multipaz.prompt.ConsentOptions
 import org.multipaz.prompt.promptModelRequestConsent
 import org.multipaz.provisioning.DocumentProvisioningHandler
 import org.multipaz.provisioning.DocumentProvisioningSettings
@@ -499,7 +500,8 @@ class App private constructor() {
             trustedRequesterIdentity = trustedRequesterIdentity,
             presentmentData = presentmentData,
             preselectedDocuments = preselectedDocuments,
-            onDocumentsInFocus = onDocumentsInFocus
+            onDocumentsInFocus = onDocumentsInFocus,
+            consentOptions = consentOptionsForDeveloperMode(settingsModel.devMode.value),
         )
     }
 
@@ -1018,3 +1020,10 @@ private fun getAndroidClientDevice(): String {
 private fun getAndroidClientPlatform(): String {
     return "Android ${android.os.Build.VERSION.RELEASE}"
 }
+
+internal fun consentOptionsForDeveloperMode(
+    devMode: Boolean,
+    developerModeAvailable: Boolean = BuildConfig.DEVELOPER_MODE_AVAILABLE,
+): ConsentOptions = ConsentOptions(
+    showRequestInDetails = developerModeAvailable && devMode,
+)

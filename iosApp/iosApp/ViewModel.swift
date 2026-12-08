@@ -499,7 +499,10 @@ class ViewModel {
                     preselectedDocuments: preselectedDocuments,
                     onDocumentsInFocus: { documents in
                         onDocumentsInFocus(documents)
-                    }
+                    },
+                    consentOptions: ConsentOptions(
+                        showRequestInDetails: BuildConfig.shared.DEVELOPER_MODE_AVAILABLE && self.settings.devMode
+                    )
                 )
             },
             getFaceMatchingModeFn: { credential, requesterIdentities in
@@ -546,6 +549,7 @@ class ViewModel {
     /// The consent prompt is driven by showConsentPromptFn() on the presentment
     /// source, so no additional UI is needed here.
     func startUriSchemePresentment(uri: String) async {
+        var errorRedirectUri: String? = nil
         do {
             let redirectUri = try await uriSchemePresentment(
                 source: getSource(),
@@ -572,13 +576,22 @@ class ViewModel {
                     Logger.shared.i(tag: "UriSchemePresentment",
                                     msg: "documents in focus: \(documents.count)")
                 },
-                onTelemetry: { _ in }
+                onTelemetry: { _ in },
+                walletMetadata: nil,
+                sendErrorResponse: true,
+                onErrorRedirectUri: { redirectUri in
+                    errorRedirectUri = redirectUri
+                },
+                random: Crypto.shared.secureRandom
             )
             if let redirectUri = redirectUri, let url = URL(string: redirectUri) {
                 await UIApplication.shared.open(url)
             }
         } catch {
             logUriSchemePresentmentFailure(error)
+            if let errorRedirectUri = errorRedirectUri, let url = URL(string: errorRedirectUri) {
+                await UIApplication.shared.open(url)
+            }
         }
     }
 

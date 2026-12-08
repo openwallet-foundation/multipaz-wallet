@@ -140,6 +140,18 @@ func getPresentmentSource() async -> PresentmentSource {
     )
 }
 
+private func isDeveloperModeEnabled() -> Bool {
+    guard BuildConfig.shared.DEVELOPER_MODE_AVAILABLE else {
+        return false
+    }
+    guard let appGroupId = Bundle.main.object(forInfoDictionaryKey: "AppGroupID") as? String,
+          !appGroupId.isEmpty,
+          let sharedDefaults = UserDefaults(suiteName: appGroupId) else {
+        return false
+    }
+    return sharedDefaults.bool(forKey: "devMode")
+}
+
 @main
 struct DocumentProviderExtension: IdentityDocumentProvider {
 
@@ -152,7 +164,8 @@ struct DocumentProviderExtension: IdentityDocumentProvider {
                     getPresentmentSource: {
                         initializeLogging()
                         return await getPresentmentSource()
-                    }
+                    },
+                    consentOptions: ConsentOptions(showRequestInDetails: isDeveloperModeEnabled())
                 )
             }
         }
@@ -163,7 +176,8 @@ struct DocumentProviderExtension: IdentityDocumentProvider {
                     getPresentmentSource: {
                         initializeLogging()
                         return await getPresentmentSource()
-                    }
+                    },
+                    consentOptions: ConsentOptions(showRequestInDetails: isDeveloperModeEnabled())
                 )
             }
         }
@@ -174,7 +188,8 @@ struct DocumentProviderExtension: IdentityDocumentProvider {
                     getPresentmentSource: {
                         initializeLogging()
                         return await getPresentmentSource()
-                    }
+                    },
+                    consentOptions: ConsentOptions(showRequestInDetails: isDeveloperModeEnabled())
                 )
             }
         }
@@ -185,7 +200,8 @@ struct DocumentProviderExtension: IdentityDocumentProvider {
                 getPresentmentSource: {
                     initializeLogging()
                     return await getPresentmentSource()
-                }
+                },
+                consentOptions: ConsentOptions(showRequestInDetails: isDeveloperModeEnabled())
             )
         }
 #endif

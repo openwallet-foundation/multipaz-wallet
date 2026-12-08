@@ -6,8 +6,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.multipaz.asn1.ASN1Integer
+import org.multipaz.crypto.Algorithm
+import org.multipaz.crypto.AsymmetricKey
+import org.multipaz.crypto.Crypto
+import org.multipaz.crypto.EcPrivateKey
+import org.multipaz.crypto.MlDsaPrivateKey
+import org.multipaz.crypto.X500Name
+import org.multipaz.crypto.X509CertChain
+import org.multipaz.crypto.buildX509Cert
 import org.multipaz.storage.ephemeral.EphemeralStorage
 import org.multipaz.util.Logger
+import kotlin.time.Instant
 
 class SettingsModelTest {
     @Test
@@ -135,8 +145,36 @@ class SettingsModelTest {
         delay(100)
 
         val settingsModel2 = SettingsModel.create(storage)
-        assertEquals(ecPrivateKey.curve, settingsModel2.customVerificationReaderKey.value?.curve)
+        assertEquals(ecPrivateKey.curve, (settingsModel2.customVerificationReaderKey.value as? EcPrivateKey)?.curve)
         assertEquals(certChain.certificates.size, settingsModel2.customVerificationReaderCertChain.value?.certificates?.size)
+        assertEquals(certChain.certificates[0].subject.name, settingsModel2.customVerificationReaderCertChain.value?.certificates?.get(0)?.subject?.name)
+    }
+
+    @Test
+    fun testReaderAuthenticationPersistenceNonEcKey() = runBlocking {
+        val storage = EphemeralStorage()
+        val settingsModel1 = SettingsModel.create(storage)
+
+        val mlDsaPrivateKey = Crypto.createMlDsaPrivateKey(Algorithm.ML_DSA_65)
+        val cert = buildX509Cert(
+            publicKey = mlDsaPrivateKey.publicKey,
+            signingKey = AsymmetricKey.anonymous(mlDsaPrivateKey),
+            serialNumber = ASN1Integer(1),
+            subject = X500Name.fromName("CN=Test ML-DSA"),
+            issuer = X500Name.fromName("CN=Test ML-DSA"),
+            validFrom = Instant.fromEpochMilliseconds(0),
+            validUntil = Instant.fromEpochMilliseconds(1000000000000)
+        ) {}
+        val certChain = X509CertChain(listOf(cert))
+
+        settingsModel1.customVerificationReaderKey.value = mlDsaPrivateKey
+        settingsModel1.customVerificationReaderCertChain.value = certChain
+        delay(100)
+
+        val settingsModel2 = SettingsModel.create(storage)
+        val restoredKey = settingsModel2.customVerificationReaderKey.value as? MlDsaPrivateKey
+        assertEquals(mlDsaPrivateKey.algorithm, restoredKey?.algorithm)
+        assertEquals(mlDsaPrivateKey.publicKey, restoredKey?.publicKey)
         assertEquals(certChain.certificates[0].subject.name, settingsModel2.customVerificationReaderCertChain.value?.certificates?.get(0)?.subject?.name)
     }
 

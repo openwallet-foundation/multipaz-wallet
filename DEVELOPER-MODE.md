@@ -54,6 +54,10 @@ When Developer Mode is enabled, tapping the top bar title on specific screens op
   to use, long-pressing the "Synced to your account" button prompts for
   confirmation and resets the document to require setup, replacing it with a
   placeholder document just as if it had not been set up on this device.
+- **Raw Request Viewer in Consent Prompt**: When presenting credentials, the
+  consent prompt's requester details screen includes a **Request** row to
+  inspect the raw request payload (CBOR Concise Diagnostic Notation for
+  ISO/IEC 18013-5, or decoded JWT / pretty-printed JSON for OpenID4VP).
 
 
 

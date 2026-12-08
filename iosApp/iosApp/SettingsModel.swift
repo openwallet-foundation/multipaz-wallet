@@ -3,7 +3,16 @@ import Foundation
 
 @Observable
 class SettingsModel {
-    private let defaults = UserDefaults.standard
+    private static func makeUserDefaults() -> UserDefaults {
+        if let appGroupId = Bundle.main.object(forInfoDictionaryKey: "AppGroupID") as? String,
+           !appGroupId.isEmpty,
+           let sharedDefaults = UserDefaults(suiteName: appGroupId) {
+            return sharedDefaults
+        }
+        return UserDefaults.standard
+    }
+
+    private let defaults: UserDefaults
     
     // MARK: - Published Properties
     
@@ -34,6 +43,16 @@ class SettingsModel {
     // MARK: - Initialization
     
     init() {
+        let defaults = Self.makeUserDefaults()
+        self.defaults = defaults
+        if defaults !== UserDefaults.standard {
+            for key in ["explicitlySignedOut", "devMode", "provisioningServerUrl", "presentmentFaceMatcher"] {
+                if defaults.object(forKey: key) == nil,
+                   let legacyValue = UserDefaults.standard.object(forKey: key) {
+                    defaults.set(legacyValue, forKey: key)
+                }
+            }
+        }
         // UserDefaults synchronously loads data, so no async factory method is needed.
         self.explicitlySignedOut = defaults.bool(forKey: "explicitlySignedOut")
         self.devMode = defaults.bool(forKey: "devMode")

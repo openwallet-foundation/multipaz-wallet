@@ -14,7 +14,7 @@ import org.multipaz.cbor.buildCborArray
 import org.multipaz.cbor.toDataItem
 import org.multipaz.cbor.toDataItemDateTimeString
 import org.multipaz.crypto.EcCurve
-import org.multipaz.crypto.EcPrivateKey
+import org.multipaz.crypto.PrivateKey
 import org.multipaz.crypto.X509CertChain
 import org.multipaz.storage.Storage
 import org.multipaz.storage.StorageTable
@@ -94,7 +94,7 @@ class SettingsModel private constructor(
                         }
                     }
                     EcCurve::class -> EcCurve.entries.find { it.name == dataItem.asTstr }
-                    EcPrivateKey::class -> EcPrivateKey.fromDataItem(dataItem)
+                    PrivateKey::class -> PrivateKey.fromDataItem(dataItem)
                     X509CertChain::class -> X509CertChain.fromDataItem(dataItem)
                     Query::class -> Query.fromDataItem(dataItem)
                     else -> { throw IllegalStateException("Type not supported") }
@@ -127,7 +127,7 @@ class SettingsModel private constructor(
                                 }
                             }
                             EcCurve::class -> (newValue as EcCurve).name.toDataItem()
-                            EcPrivateKey::class -> (newValue as EcPrivateKey).toDataItem()
+                            PrivateKey::class -> (newValue as PrivateKey).toDataItem()
                             X509CertChain::class -> (newValue as X509CertChain).toDataItem()
                             Query::class -> (newValue as Query).toDataItem()
                             else -> { throw IllegalStateException("Type not supported") }
@@ -203,7 +203,7 @@ class SettingsModel private constructor(
     val preconsentForNewDocuments = MutableStateFlow<Boolean>(true)
     val useNfcV2 = MutableStateFlow<Boolean>(true)
     val verificationIssuerIdentifiers = MutableStateFlow<List<ByteString>>(emptyList())
-    val customVerificationReaderKey = MutableStateFlow<EcPrivateKey?>(null)
+    val customVerificationReaderKey = MutableStateFlow<PrivateKey?>(null)
     val customVerificationReaderCertChain = MutableStateFlow<X509CertChain?>(null)
     val presentmentFaceMatcher = MutableStateFlow<String>("MobileFaceNet")
 
