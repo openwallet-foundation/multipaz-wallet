@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -99,7 +100,6 @@ import org.multipaz.trustmanagement.TrustPoint
 import org.multipaz.util.Logger
 import org.multipaz.verification.PresentmentRecord
 import org.multipaz.cbor.Cbor
-import org.multipaz.cbor.toCdn
 import org.multipaz.wallet.android.R
 
 import org.multipaz.wallet.android.settings.SettingsModel
@@ -121,6 +121,8 @@ import org.multipaz.wallet.client.verification.Result
 import org.multipaz.revocation.RevocationChecker
 import org.multipaz.revocation.RevocationCheckResult
 import org.multipaz.revocation.RevocationCheckState
+import org.multipaz.wallet.client.verification.display.DisplayStrings
+import org.multipaz.wallet.client.verification.display.buildDisplayNode
 import org.multipaz.wallet.client.verification.isJpegOrPng
 import org.multipaz.wallet.client.verification.portrait
 import org.multipaz.wallet.shared.Location
@@ -328,7 +330,8 @@ fun VerificationShowResponseScreen(
                             verificationTime = verificationTime,
                             revocationChecker = revocationChecker,
                             onTrustEntryClicked = onTrustEntryClicked,
-                            onViewCbor = onViewCbor
+                            // Viewing the raw CBOR is for developers, everyone else sees the values as text.
+                            onViewCbor = if (devModeEnabled) onViewCbor else null
                         )
                     }
 
@@ -1080,35 +1083,23 @@ fun ShowUserDefinedResult(
         )
     }
 
+    val displayStrings = rememberDisplayStrings()
     result.elements.forEach { (namespace, elements) ->
         Spacer(modifier = Modifier.height(16.dp))
         SegmentedItemList(
             title = stringResource(R.string.verification_show_response_developer_extras_namespace, namespace)
         ) {
             elements.forEach { (dataElement, value) ->
-                val displayValue = try {
-                    val bstr = value.asBstr
-                    if (isJpegOrPng(bstr)) {
-                        "Image (${bstr.size} bytes)"
-                    } else if (bstr.size > 256) {
-                        "Binary (${bstr.size} bytes)"
-                    } else {
-                        try {
-                            value.toCdn()
-                        } catch (_: Throwable) {
-                            value.toString()
-                        }
-                    }
-                } catch (_: Throwable) {
-                    try {
-                        value.toCdn()
-                    } catch (_: Throwable) {
-                        value.toString()
-                    }
+                val node = remember(namespace, dataElement, value, displayStrings) {
+                    buildDisplayNode(
+                        dataElement = dataElement,
+                        value = value,
+                        displayNameOf = { path -> query.dataElementDisplayNames?.get(namespace)?.get(path) },
+                        strings = displayStrings
+                    )
                 }
-                SegmentedItemHeadingAndText(
-                    heading = dataElement,
-                    text = displayValue,
+                DisplayNodeItem(
+                    node = node,
                     showChevron = onViewCbor != null,
                     modifier = if (onViewCbor != null) {
                         Modifier.clickable {
@@ -1148,4 +1139,25 @@ fun ShowUserDefinedResult(
         onTrustEntryClicked = onTrustEntryClicked
     )
     ShowEventDetails(verificationTime, verificationLocation)
+}
+
+@Composable
+private fun rememberDisplayStrings(): DisplayStrings {
+    val yes = stringResource(R.string.verification_show_response_value_yes)
+    val no = stringResource(R.string.verification_show_response_value_no)
+    val none = stringResource(R.string.verification_show_response_value_none)
+    val listSeparator = stringResource(R.string.verification_show_response_value_list_separator)
+    val resources = LocalResources.current
+    return remember(yes, no, none, listSeparator, resources) {
+        DisplayStrings(
+            yes = yes,
+            no = no,
+            none = none,
+            listSeparator = listSeparator,
+            binary = { resources.getString(R.string.verification_show_response_value_binary, it) },
+            item = { position, count ->
+                resources.getString(R.string.verification_show_response_value_item, position, count)
+            }
+        )
+    }
 }

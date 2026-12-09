@@ -260,12 +260,9 @@ private fun DataElementSelection(
     docType: String,
     onImported: (query: UserDefinedQuery) -> Unit
 ) {
-    val namespaces = remember(credential) {
-        importableNamespaces(
-            descriptions = credential.openID4VCIClaimDescriptions ?: emptyList(),
-            locales = LocaleList.getDefault().toLanguageTags().split(",")
-        )
-    }
+    val descriptions = credential.openID4VCIClaimDescriptions ?: emptyList()
+    val locales = remember { LocaleList.getDefault().toLanguageTags().split(",") }
+    val namespaces = remember(credential) { importableNamespaces(descriptions = descriptions, locales = locales) }
     // Keyed by namespace and data element. Every data element is selected at first.
     val selected = remember(credential) {
         mutableStateMapOf<Pair<String, String>, Boolean>().apply {
@@ -329,7 +326,8 @@ private fun DataElementSelection(
                 UserDefinedQuery(
                     docType = docType,
                     namespaces = selection,
-                    name = credential.display.text
+                    name = credential.display.text,
+                    dataElementDisplayNames = dataElementDisplayNames(descriptions, locales, selection)
                 )
             )
         }

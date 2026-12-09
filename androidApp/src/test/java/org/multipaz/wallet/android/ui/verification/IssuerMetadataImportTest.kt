@@ -133,4 +133,52 @@ class IssuerMetadataImportTest {
             )
         )
     }
+
+    @Test
+    fun testNestedDescriptionsDoNotNameTheDataElement() {
+        val namespaces = importableNamespaces(
+            descriptions = listOf(
+                description("ns", "members", null, "relationship", display = listOf(display("Relationship"))),
+                description("ns", "members", display = listOf(display("Members")))
+            ),
+            locales = listOf("en-US")
+        )
+        // The data element is listed where it first appears, named by the description with a two component path.
+        assertEquals(listOf(ImportableDataElement("members", "Members")), namespaces.single().dataElements)
+    }
+
+    @Test
+    fun testDataElementDisplayNamesIncludeNestedPaths() {
+        val descriptions = listOf(
+            description("ns", "family_name", display = familyNameDisplay),
+            description("ns", "members", display = listOf(display("Members"))),
+            description("ns", "members", null, "relationship", display = listOf(display("Relationship"))),
+            description("ns", "members", 0, "given_name", display = listOf(display("First given name"))),
+            description("ns", "members", null, "given_name", display = listOf(display("Given name"))),
+            description("ns", "members", null, "a.b", display = listOf(display("Ambiguous"))),
+            description("ns", "address", "locality", display = listOf(display("City"))),
+            description("ns", "unselected", display = listOf(display("Unselected"))),
+            description("other", "family_name", display = familyNameDisplay)
+        )
+        assertEquals(
+            mapOf(
+                "ns" to mapOf(
+                    "family_name" to "Family name",
+                    "members" to "Members",
+                    "members.relationship" to "Relationship",
+                    // Array positions are left out, so the first description for the path wins.
+                    "members.given_name" to "First given name",
+                    "address.locality" to "City"
+                )
+            ),
+            dataElementDisplayNames(
+                descriptions = descriptions,
+                locales = listOf("en-US"),
+                selection = mapOf("ns" to listOf("family_name", "members", "address"))
+            )
+        )
+        assertNull(dataElementDisplayNames(descriptions, listOf("en-US"), mapOf("ns" to listOf("birth_date"))))
+    }
+
+    private fun display(name: String) = OpenID4VCIClaimDisplay(name = name, locale = "en-US")
 }

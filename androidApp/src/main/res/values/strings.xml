@@ -645,6 +645,12 @@
     <string name="import_user_defined_query_select_all">Select all</string>
     <string name="import_user_defined_query_deselect_all">Deselect all</string>
     <string name="import_user_defined_query_use">Continue</string>
+    <string name="verification_show_response_value_yes">Yes</string>
+    <string name="verification_show_response_value_no">No</string>
+    <string name="verification_show_response_value_none">None</string>
+    <string name="verification_show_response_value_list_separator">", "</string>
+    <string name="verification_show_response_value_binary">Binary data (%1$d bytes)</string>
+    <string name="verification_show_response_value_item">%1$d of %2$d</string>
 
 
 

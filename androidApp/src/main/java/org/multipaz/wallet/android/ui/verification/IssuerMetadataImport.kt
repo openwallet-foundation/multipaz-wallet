@@ -3,6 +3,7 @@ package org.multipaz.wallet.android.ui.verification
 import kotlinx.serialization.json.JsonPrimitive
 import org.multipaz.openid.claim.OpenID4VCIClaimDescription
 import org.multipaz.openid.claim.OpenID4VCIClaimDisplay
+import org.multipaz.wallet.client.verification.display.DISPLAY_PATH_SEPARATOR
 
 /**
  * A data element listed in the claims descriptions of an ISO mdoc credential configuration.
@@ -31,8 +32,9 @@ internal data class ImportableNamespace(
  * Gets the namespaces and data elements of an ISO mdoc credential configuration from its claims descriptions.
  *
  * For ISO mdoc, the first two components of a claims path are the namespace and the data element identifier.
- * Descriptions whose path does not start with two strings are left out, and only the first description of a data
- * element is used.
+ * Descriptions whose path does not start with two strings are left out. The display name of a data element is taken
+ * from the first description whose path has exactly these two components, since longer paths describe values
+ * nested in the data element.
  *
  * @param descriptions the claims descriptions from the credential configuration.
  * @param locales the preferred languages, most preferred first, used to pick the display names.
@@ -47,16 +49,53 @@ internal fun importableNamespaces(
         val namespace = description.path.getOrNull(0).stringOrNull() ?: continue
         val dataElement = description.path.getOrNull(1).stringOrNull() ?: continue
         val dataElements = namespaces.getOrPut(namespace) { linkedMapOf() }
-        if (dataElement !in dataElements) {
-            dataElements[dataElement] = ImportableDataElement(
-                dataElement = dataElement,
-                displayName = pickDisplayName(description.display, locales)
-            )
+        val displayName = if (description.path.size == 2) pickDisplayName(description.display, locales) else null
+        val existing = dataElements[dataElement]
+        if (existing == null || existing.displayName == null) {
+            dataElements[dataElement] = ImportableDataElement(dataElement, existing?.displayName ?: displayName)
         }
     }
     return namespaces.map { (namespace, dataElements) ->
         ImportableNamespace(namespace, dataElements.values.toList())
     }
+}
+
+/**
+ * Gets the display names of the data elements and of the values nested in them, keyed by namespace and path.
+ *
+ * The path of a data element is its identifier. The path of a nested value is made of the components of its claims
+ * path after the namespace which are strings, separated by [DISPLAY_PATH_SEPARATOR], so array positions and `null`
+ * are left out and `[namespace, "members", null, "relationship"]` becomes `members.relationship`. A nested value
+ * whose keys contain the separator is left out since its path would be ambiguous. Only the first name for a path
+ * is used.
+ *
+ * @param descriptions the claims descriptions from the credential configuration.
+ * @param locales the preferred languages, most preferred first, used to pick the display names.
+ * @param selection map from namespace to the data elements whose names, and those of the values nested in them, to
+ *   get.
+ * @return the display names, or `null` if there are none.
+ */
+internal fun dataElementDisplayNames(
+    descriptions: List<OpenID4VCIClaimDescription>,
+    locales: List<String>,
+    selection: Map<String, List<String>>
+): Map<String, Map<String, String>>? {
+    val names = linkedMapOf<String, LinkedHashMap<String, String>>()
+    for (description in descriptions) {
+        val namespace = description.path.getOrNull(0).stringOrNull() ?: continue
+        val dataElement = description.path.getOrNull(1).stringOrNull() ?: continue
+        if (selection[namespace]?.contains(dataElement) != true) {
+            continue
+        }
+        val nested = description.path.drop(2).mapNotNull { it.stringOrNull() }
+        if (nested.any { DISPLAY_PATH_SEPARATOR in it } || (nested.isNotEmpty() && DISPLAY_PATH_SEPARATOR in dataElement)) {
+            continue
+        }
+        val path = (listOf(dataElement) + nested).joinToString(DISPLAY_PATH_SEPARATOR)
+        val displayName = pickDisplayName(description.display, locales) ?: continue
+        names.getOrPut(namespace) { linkedMapOf() }.putIfAbsent(path, displayName)
+    }
+    return names.ifEmpty { null }
 }
 
 /**
