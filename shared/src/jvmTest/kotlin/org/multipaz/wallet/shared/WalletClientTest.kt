@@ -1022,6 +1022,7 @@ class WalletClientTest {
                         put("display_name", "Test Reader 2")
                         put("test_only", true)
                         put("display_icon_url", "https://www.multipaz.org/multipaz-logo-200x200.png")
+                        put("privacy_policy_url", "https://tools.multipaz.org")
                         put("certificate", testCert3.toPem())
                     }
                 }
@@ -1048,6 +1049,7 @@ class WalletClientTest {
         assertEquals("Test Reader 2", publicData5.trustedReaders[1].metadata.displayName)
         assertEquals(true, publicData5.trustedReaders[1].metadata.testOnly)
         assertEquals("https://www.multipaz.org/multipaz-logo-200x200.png", publicData5.trustedReaders[1].metadata.displayIconUrl)
+        assertEquals("https://tools.multipaz.org", publicData5.trustedReaders[1].metadata.privacyPolicyUrl)
         assertTrue(publicData5.trustedReaders[1] is TrustEntryX509Cert)
         assertEquals(testCert3, (publicData5.trustedReaders[1] as TrustEntryX509Cert).certificate)
     }

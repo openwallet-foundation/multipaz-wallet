@@ -799,6 +799,10 @@ abstract class WalletBackendBase: WalletBackend {
                     name = "display_icon_url",
                     default = null
                 )
+                val privacyPolicyUrl = item.string(
+                    name = "privacy_policy_url",
+                    default = null
+                )
                 val certificate = item.string("certificate")
                     ?: throw IllegalStateException("$name must have certificate set")
                 // TODO: also support RICALs and VICALs in the future
@@ -810,6 +814,7 @@ abstract class WalletBackendBase: WalletBackend {
                             // TODO: support reading more fields
                             displayName = displayName,
                             displayIconUrl = displayIconUrl,
+                            privacyPolicyUrl = privacyPolicyUrl,
                             testOnly = testOnly
                         ),
                         certificate = X509Cert.fromPem(certificate)
