@@ -2155,9 +2155,6 @@ fun mainGraph(
                             telemetry = key.telemetry
                         ))
                     },
-                    onViewCbor = { title, cborBytes ->
-                        backStack.add(CborViewerDestination.create(title, cborBytes))
-                    },
                     onBackClicked = {
                         backStack.removeAt(backStack.size - 1)
                     },

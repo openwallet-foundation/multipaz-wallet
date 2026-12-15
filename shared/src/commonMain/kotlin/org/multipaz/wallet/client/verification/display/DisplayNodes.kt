@@ -1,6 +1,14 @@
 package org.multipaz.wallet.client.verification.display
 
 import kotlinx.io.bytestring.ByteString
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
 import org.multipaz.cbor.Bstr
 import org.multipaz.cbor.Cbor
 import org.multipaz.cbor.CborArray
@@ -15,6 +23,7 @@ import org.multipaz.cbor.Simple
 import org.multipaz.cbor.Tagged
 import org.multipaz.cbor.Tstr
 import org.multipaz.cbor.toCdn
+import org.multipaz.cbor.toDataItem
 import org.multipaz.wallet.client.verification.isJpeg2000
 import org.multipaz.wallet.client.verification.isJpegOrPng
 import kotlin.time.Instant
@@ -108,6 +117,40 @@ fun buildDisplayNode(
     depth = 0
 )
 
+/**
+ * Turns the value of a JSON claim, such as a claim of an IETF SD-JWT VC, into a [DisplayNode].
+ *
+ * This works as [buildDisplayNode] does for ISO mdoc data elements, with the claim name in place of the data element
+ * identifier. Objects become groups and arrays are shown as for CBOR.
+ *
+ * @param claimName the name of the claim.
+ * @param value the value of the claim.
+ * @param displayNameOf gets the name to show for a path, or `null` if none.
+ * @param strings the texts to use.
+ * @return the node.
+ */
+fun buildDisplayNode(
+    claimName: String,
+    value: JsonElement,
+    displayNameOf: (path: String) -> String?,
+    strings: DisplayStrings
+): DisplayNode = buildDisplayNode(claimName, value.toDataItem(), displayNameOf, strings)
+
+private val DATE_TAGS = setOf(Tagged.FULL_DATE_STRING, Tagged.DATE_TIME_STRING, Tagged.DATE_TIME_NUMBER)
+
+private fun JsonElement.toDataItem(): DataItem = when (this) {
+    is JsonObject -> CborMap(entries.associateTo(linkedMapOf()) { (key, value) -> key.toDataItem() to value.toDataItem() })
+    is JsonArray -> CborArray(mapTo(mutableListOf()) { it.toDataItem() })
+    JsonNull -> Simple.NULL
+    is JsonPrimitive -> when {
+        isString -> content.toDataItem()
+        booleanOrNull != null -> booleanOrNull!!.toDataItem()
+        longOrNull != null -> longOrNull!!.toDataItem()
+        doubleOrNull != null -> doubleOrNull!!.toDataItem()
+        else -> content.toDataItem()
+    }
+}
+
 private fun DataItem.toDisplayNode(
     label: String,
     path: String,
@@ -147,8 +190,7 @@ private fun DataItem.toDisplayNode(
                 decoded?.toDisplayNode(label, path, labelOf, strings, depth + 1)
                     ?: DisplayNode.Field(label, toText(strings))
             }
-            Tagged.FULL_DATE_STRING, Tagged.DATE_TIME_STRING, Tagged.DATE_TIME_NUMBER ->
-                DisplayNode.Field(label, toText(strings))
+            in DATE_TAGS -> DisplayNode.Field(label, toText(strings))
             else -> taggedItem.toDisplayNode(label, path, labelOf, strings, depth + 1)
         }
         is Bstr -> if (isJpegOrPng(value) && !isJpeg2000(value)) {

@@ -106,10 +106,7 @@ fun DocumentInfoScreen(
             }
             Note(markdownString = hint)
 
-            // TODO: Need better renderers for complex claims like Driving Privileges
-            //   for mDL and object claims in JSON based credentials. This should probably
-            //   be done in the multipaz core library
-
+            val issuerClaimDisplayNames = rememberIssuerClaimDisplayNames(documentInfo.document)
             SegmentedItemList {
                 val jsonIgnoredClaims = setOf("iss", "vct", "iat", "nbf", "exp", "cnf", "status")
                 credentialInfo.claims.forEach { claim ->
@@ -120,7 +117,10 @@ fun DocumentInfoScreen(
                         }
                     }
 
-                    SegmentedItemListClaim(claim = claim)
+                    SegmentedItemListClaim(
+                        claim = claim,
+                        nestedDisplayNameOf = { path -> issuerClaimDisplayNames.get(claim, path) }
+                    )
                 }
             }
 

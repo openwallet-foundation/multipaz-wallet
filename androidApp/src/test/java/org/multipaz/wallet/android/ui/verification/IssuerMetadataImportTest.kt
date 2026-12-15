@@ -180,5 +180,26 @@ class IssuerMetadataImportTest {
         assertNull(dataElementDisplayNames(descriptions, listOf("en-US"), mapOf("ns" to listOf("birth_date"))))
     }
 
+    @Test
+    fun testClaimDisplayNamesWithoutNamespace() {
+        // As for IETF SD-JWT VC, where the first component of a claims path is the claim name.
+        val descriptions = listOf(
+            description("family_name", display = familyNameDisplay),
+            description("address", "locality", display = listOf(display("City"))),
+            description("members", null, "relationship", display = listOf(display("Relationship"))),
+            description(0, "ignored", display = listOf(display("Ignored")))
+        )
+        assertEquals(
+            mapOf(
+                "" to mapOf(
+                    "family_name" to "Family name",
+                    "address.locality" to "City",
+                    "members.relationship" to "Relationship"
+                )
+            ),
+            claimDisplayNames(descriptions, listOf("en-US"), namespaced = false)
+        )
+    }
+
     private fun display(name: String) = OpenID4VCIClaimDisplay(name = name, locale = "en-US")
 }

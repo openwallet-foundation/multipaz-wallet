@@ -79,23 +79,44 @@ internal fun dataElementDisplayNames(
     descriptions: List<OpenID4VCIClaimDescription>,
     locales: List<String>,
     selection: Map<String, List<String>>
-): Map<String, Map<String, String>>? {
+): Map<String, Map<String, String>>? = claimDisplayNames(descriptions, locales, namespaced = true) { namespace, dataElement ->
+    selection[namespace]?.contains(dataElement) == true
+}.ifEmpty { null }
+
+/**
+ * Gets the display names of all claims and of the values nested in them, keyed by namespace and path, as
+ * [dataElementDisplayNames] does for selected data elements.
+ *
+ * @param descriptions the claims descriptions from the issuer.
+ * @param locales the preferred languages, most preferred first, used to pick the display names.
+ * @param namespaced whether the first component of claims paths is a namespace, as for ISO mdoc. When not, as for
+ *   IETF SD-JWT VC, the first component is the claim name and the names are keyed by the empty namespace.
+ * @param include whether to get the names of a claim, given its namespace and name, and of the values nested in it.
+ * @return the display names.
+ */
+internal fun claimDisplayNames(
+    descriptions: List<OpenID4VCIClaimDescription>,
+    locales: List<String>,
+    namespaced: Boolean,
+    include: (namespace: String, claimName: String) -> Boolean = { _, _ -> true }
+): Map<String, Map<String, String>> {
     val names = linkedMapOf<String, LinkedHashMap<String, String>>()
+    val skip = if (namespaced) 1 else 0
     for (description in descriptions) {
-        val namespace = description.path.getOrNull(0).stringOrNull() ?: continue
-        val dataElement = description.path.getOrNull(1).stringOrNull() ?: continue
-        if (selection[namespace]?.contains(dataElement) != true) {
+        val namespace = if (namespaced) description.path.getOrNull(0).stringOrNull() ?: continue else ""
+        val claimName = description.path.getOrNull(skip).stringOrNull() ?: continue
+        if (!include(namespace, claimName)) {
             continue
         }
-        val nested = description.path.drop(2).mapNotNull { it.stringOrNull() }
-        if (nested.any { DISPLAY_PATH_SEPARATOR in it } || (nested.isNotEmpty() && DISPLAY_PATH_SEPARATOR in dataElement)) {
+        val nested = description.path.drop(skip + 1).mapNotNull { it.stringOrNull() }
+        if (nested.any { DISPLAY_PATH_SEPARATOR in it } || (nested.isNotEmpty() && DISPLAY_PATH_SEPARATOR in claimName)) {
             continue
         }
-        val path = (listOf(dataElement) + nested).joinToString(DISPLAY_PATH_SEPARATOR)
+        val path = (listOf(claimName) + nested).joinToString(DISPLAY_PATH_SEPARATOR)
         val displayName = pickDisplayName(description.display, locales) ?: continue
         names.getOrPut(namespace) { linkedMapOf() }.putIfAbsent(path, displayName)
     }
-    return names.ifEmpty { null }
+    return names
 }
 
 /**

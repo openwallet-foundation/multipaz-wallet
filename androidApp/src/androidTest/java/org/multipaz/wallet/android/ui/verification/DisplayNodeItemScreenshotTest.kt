@@ -17,19 +17,26 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.multipaz.cbor.DataItem
+import org.multipaz.cbor.Simple
 import org.multipaz.cbor.Tstr
 import org.multipaz.cbor.addCborMap
 import org.multipaz.cbor.buildCborArray
 import org.multipaz.cbor.toCdn
+import org.multipaz.cbor.toDataItemFullDate
+import org.multipaz.claim.MdocClaim
 import org.multipaz.compose.branding.Branding
 import org.multipaz.compose.items.SegmentedItemHeadingAndText
 import org.multipaz.compose.items.SegmentedItemList
+import org.multipaz.documenttype.DocumentAttribute
+import org.multipaz.documenttype.DocumentAttributeType
 import org.multipaz.wallet.android.R
+import org.multipaz.wallet.android.ui.document.SegmentedItemListClaim
 import org.multipaz.wallet.client.verification.display.DisplayStrings
 import org.multipaz.wallet.client.verification.display.buildDisplayNode
 import java.io.ByteArrayOutputStream
@@ -38,7 +45,7 @@ private const val EXPORT_CHUNK_SIZE = 60_000
 
 /**
  * Renders received data elements as the response screen showed them before [DisplayNodeItem] and as it shows them
- * now. Run with `-e exportFiles true` to get the images as Base64 chunks in the instrumentation status output.
+ * now, and claims as the document screens show them. Run with `-e exportFiles true` to get the images as Base64 chunks in the instrumentation status output.
  */
 @RunWith(AndroidJUnit4::class)
 class DisplayNodeItemScreenshotTest {
@@ -101,6 +108,32 @@ class DisplayNodeItemScreenshotTest {
         SegmentedItemList(title = "Namespace: $namespace") {
             elements.forEach { (dataElement, value) ->
                 DisplayNodeItem(buildDisplayNode(dataElement, value, { displayNames[it] }, strings))
+            }
+        }
+    }
+
+    @Test
+    fun documentClaims() = capture("document-claims.png") {
+        // As shown for a document type synthesized from issuer metadata, where every claim has the String type.
+        val claims = elements + ("birth_date" to LocalDate(1980, 4, 1).toDataItemFullDate()) +
+            ("is_head" to Simple.TRUE)
+        val names = displayNames + mapOf("birth_date" to "Date of birth", "is_head" to "Head of household")
+        SegmentedItemList {
+            claims.forEach { (dataElement, value) ->
+                val claim = MdocClaim(
+                    displayName = names[dataElement] ?: dataElement,
+                    attribute = DocumentAttribute(
+                        type = DocumentAttributeType.String,
+                        identifier = dataElement,
+                        displayName = names[dataElement] ?: dataElement,
+                        description = ""
+                    ),
+                    docType = "org.example.residence",
+                    namespaceName = namespace,
+                    dataElementName = dataElement,
+                    value = value
+                )
+                SegmentedItemListClaim(claim = claim, nestedDisplayNameOf = { names[it] })
             }
         }
     }

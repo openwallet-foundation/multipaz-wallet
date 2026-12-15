@@ -243,9 +243,6 @@ fun mdocUrlVerificationGraph(
                             telemetry = key.telemetry
                         ))
                     },
-                    onViewCbor = { title, cborBytes ->
-                        backStack.add(CborViewerDestination.create(title, cborBytes))
-                    },
                     onBackClicked = {
                         onFinish()
                     }

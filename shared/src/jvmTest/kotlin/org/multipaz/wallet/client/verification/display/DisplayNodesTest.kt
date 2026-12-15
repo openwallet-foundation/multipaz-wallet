@@ -2,6 +2,7 @@ package org.multipaz.wallet.client.verification.display
 
 import kotlinx.datetime.LocalDate
 import kotlinx.io.bytestring.ByteString
+import kotlinx.serialization.json.Json
 import org.multipaz.cbor.Bstr
 import org.multipaz.cbor.Cbor
 import org.multipaz.cbor.DataItem
@@ -149,5 +150,54 @@ class DisplayNodesTest {
         }
         // Cut off at the maximum depth and shown as a single field instead.
         assertEquals(16, depth)
+    }
+
+    @Test
+    fun jsonValuesAreShownAsForCbor() {
+        val value = Json.parseToJsonElement(
+            """
+            [
+              {"family_name": "Doe", "given_name": "Jane", "relationship": "Head", "age": 42, "minor": false,
+               "address": {"locality": "Springfield", "postal_code": null}},
+              {"family_name": "Doe", "given_name": "John", "relationship": "Son", "age": 1.5, "minor": true}
+            ]
+            """
+        )
+        val names = names + ("household_members.address.locality" to "City")
+        assertEquals(
+            DisplayNode.Group(
+                "Household members",
+                listOf(
+                    DisplayNode.Group(
+                        "1 of 2",
+                        listOf(
+                            DisplayNode.Field("Family name", "Doe"),
+                            DisplayNode.Field("Given name", "Jane"),
+                            DisplayNode.Field("Relationship to head", "Head"),
+                            DisplayNode.Field("age", "42"),
+                            DisplayNode.Field("minor", "No"),
+                            DisplayNode.Group(
+                                "address",
+                                listOf(
+                                    DisplayNode.Field("City", "Springfield"),
+                                    DisplayNode.Field("postal_code", "None")
+                                )
+                            )
+                        )
+                    ),
+                    DisplayNode.Group(
+                        "2 of 2",
+                        listOf(
+                            DisplayNode.Field("Family name", "Doe"),
+                            DisplayNode.Field("Given name", "John"),
+                            DisplayNode.Field("Relationship to head", "Son"),
+                            DisplayNode.Field("age", "1.5"),
+                            DisplayNode.Field("minor", "Yes")
+                        )
+                    )
+                )
+            ),
+            buildDisplayNode("household_members", value, { names[it] }, strings)
+        )
     }
 }

@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -99,7 +98,6 @@ import org.multipaz.trustmanagement.TrustManagerInterface
 import org.multipaz.trustmanagement.TrustPoint
 import org.multipaz.util.Logger
 import org.multipaz.verification.PresentmentRecord
-import org.multipaz.cbor.Cbor
 import org.multipaz.wallet.android.R
 
 import org.multipaz.wallet.android.settings.SettingsModel
@@ -121,9 +119,7 @@ import org.multipaz.wallet.client.verification.Result
 import org.multipaz.revocation.RevocationChecker
 import org.multipaz.revocation.RevocationCheckResult
 import org.multipaz.revocation.RevocationCheckState
-import org.multipaz.wallet.client.verification.display.DisplayStrings
 import org.multipaz.wallet.client.verification.display.buildDisplayNode
-import org.multipaz.wallet.client.verification.isJpegOrPng
 import org.multipaz.wallet.client.verification.portrait
 import org.multipaz.wallet.shared.Location
 import org.multipaz.wallet.shared.fromDataItem
@@ -160,7 +156,6 @@ fun VerificationShowResponseScreen(
     onEventDelete: (() -> Unit)? = null,
     revocationChecker: RevocationChecker? = null,
     onTrustEntryClicked: ((trustManagerId: String, trustEntryId: String) -> Unit)? = null,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null
 ) {
     val localContext = LocalContext.current
     val coroutineScope = rememberUiBoundCoroutineScope { promptModel }
@@ -329,9 +324,7 @@ fun VerificationShowResponseScreen(
                             verificationLocation = verificationLocation,
                             verificationTime = verificationTime,
                             revocationChecker = revocationChecker,
-                            onTrustEntryClicked = onTrustEntryClicked,
-                            // Viewing the raw CBOR is for developers, everyone else sees the values as text.
-                            onViewCbor = if (devModeEnabled) onViewCbor else null
+                            onTrustEntryClicked = onTrustEntryClicked
                         )
                     }
 
@@ -1056,8 +1049,7 @@ fun ShowUserDefinedResult(
     verificationLocation: Location?,
     verificationTime: Instant?,
     revocationChecker: RevocationChecker? = null,
-    onTrustEntryClicked: ((trustManagerId: String, trustEntryId: String) -> Unit)? = null,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null
+    onTrustEntryClicked: ((trustManagerId: String, trustEntryId: String) -> Unit)? = null
 ) {
     val atTime = verificationTime ?: Clock.System.now()
     val revocationCheckResult = rememberRevocationCheckResult(result, revocationChecker, atTime)
@@ -1098,32 +1090,7 @@ fun ShowUserDefinedResult(
                         strings = displayStrings
                     )
                 }
-                DisplayNodeItem(
-                    node = node,
-                    showChevron = onViewCbor != null,
-                    modifier = if (onViewCbor != null) {
-                        Modifier.clickable {
-                            val cborBytes = try {
-                                val bstr = value.asBstr
-                                if (isJpegOrPng(bstr)) {
-                                    Cbor.encode(value)
-                                } else {
-                                    try {
-                                        Cbor.decode(bstr)
-                                        bstr
-                                    } catch (_: Throwable) {
-                                        Cbor.encode(value)
-                                    }
-                                }
-                            } catch (_: Throwable) {
-                                Cbor.encode(value)
-                            }
-                            onViewCbor(dataElement, cborBytes)
-                        }
-                    } else {
-                        Modifier
-                    }
-                )
+                DisplayNodeItem(node = node)
             }
         }
     }
@@ -1139,25 +1106,4 @@ fun ShowUserDefinedResult(
         onTrustEntryClicked = onTrustEntryClicked
     )
     ShowEventDetails(verificationTime, verificationLocation)
-}
-
-@Composable
-private fun rememberDisplayStrings(): DisplayStrings {
-    val yes = stringResource(R.string.verification_show_response_value_yes)
-    val no = stringResource(R.string.verification_show_response_value_no)
-    val none = stringResource(R.string.verification_show_response_value_none)
-    val listSeparator = stringResource(R.string.verification_show_response_value_list_separator)
-    val resources = LocalResources.current
-    return remember(yes, no, none, listSeparator, resources) {
-        DisplayStrings(
-            yes = yes,
-            no = no,
-            none = none,
-            listSeparator = listSeparator,
-            binary = { resources.getString(R.string.verification_show_response_value_binary, it) },
-            item = { position, count ->
-                resources.getString(R.string.verification_show_response_value_item, position, count)
-            }
-        )
-    }
 }
