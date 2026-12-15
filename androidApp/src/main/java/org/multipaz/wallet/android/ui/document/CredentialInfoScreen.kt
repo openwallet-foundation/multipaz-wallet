@@ -207,7 +207,7 @@ fun CredentialInfoScreen(
                     )
                 }
                 if (credentialInfo.credential.isCertified) {
-                    CredentialClaimsSection(credentialInfo)
+                    CredentialClaimsSection(credentialInfo, rememberIssuerClaimDisplayNames(documentInfo.document))
                 }
             } else {
                 SegmentedItemList {
@@ -513,7 +513,10 @@ private fun CredentialInfoSection(
 }
 
 @Composable
-private fun CredentialClaimsSection(credentialInfo: CredentialInfo) {
+private fun CredentialClaimsSection(
+    credentialInfo: CredentialInfo,
+    issuerClaimDisplayNames: IssuerClaimDisplayNames
+) {
     when (credentialInfo.credential) {
         is MdocCredential -> {
             val mdocClaimsByNamespace = (credentialInfo.claims as List<MdocClaim>).organizeByNamespace()
@@ -522,7 +525,8 @@ private fun CredentialClaimsSection(credentialInfo: CredentialInfo) {
                     claims.forEach { claim ->
                         SegmentedItemListClaim(
                             claim = claim,
-                            heading = claim.dataElementName
+                            heading = claim.dataElementName,
+                            nestedDisplayNameOf = { path -> issuerClaimDisplayNames.get(claim, path) }
                         )
                     }
                 }
@@ -538,7 +542,8 @@ private fun CredentialClaimsSection(credentialInfo: CredentialInfo) {
                     }
                     SegmentedItemListClaim(
                         claim = claim,
-                        heading = claimName
+                        heading = claimName,
+                        nestedDisplayNameOf = { path -> issuerClaimDisplayNames.get(claim, path) }
                     )
                 }
             }

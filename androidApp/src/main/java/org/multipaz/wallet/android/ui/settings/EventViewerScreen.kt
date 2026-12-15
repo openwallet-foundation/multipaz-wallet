@@ -138,6 +138,9 @@ import org.multipaz.wallet.android.ui.AppMediumTopAppBar
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlin.time.Clock
+import org.multipaz.document.Document
+import org.multipaz.wallet.android.ui.document.SegmentedItemListClaim
+import org.multipaz.wallet.android.ui.document.rememberIssuerClaimDisplayNames
 import org.multipaz.wallet.client.verification.VerificationTelemetry
 import org.multipaz.wallet.client.verification.formatDuration
 import org.multipaz.wallet.client.verification.toTelemetry
@@ -671,7 +674,7 @@ private fun EventViewerPresentment(
             }
             if (sharedClaims.isNotEmpty()) {
                 SegmentedItemList(title = stringResource(R.string.event_viewer_screen_this_info_was_shared_text)) {
-                    ExtractClaimsItems(sharedClaims, documentTypeRepository, fallbackDocType)
+                    ExtractClaimsItems(sharedClaims, documentTypeRepository, fallbackDocType, info?.document)
                 }
             }
 
@@ -680,7 +683,7 @@ private fun EventViewerPresentment(
             }
             if (sharedAndStoredClaims.isNotEmpty()) {
                 SegmentedItemList(title = stringResource(R.string.event_viewer_screen_this_info_was_shared_and_stored_text)) {
-                    ExtractClaimsItems(sharedAndStoredClaims, documentTypeRepository, fallbackDocType)
+                    ExtractClaimsItems(sharedAndStoredClaims, documentTypeRepository, fallbackDocType, info?.document)
                 }
             }
         }
@@ -1008,7 +1011,9 @@ private fun ExtractClaimsItems(
     requestedClaims: Map<RequestedClaim, Claim>,
     documentTypeRepository: DocumentTypeRepository,
     fallbackDocumentType: DocumentType? = null,
+    document: Document? = null,
 ) {
+    val issuerClaimDisplayNames = rememberIssuerClaimDisplayNames(document)
     requestedClaims.forEach { (_, claim) ->
         // Make sure claim.attribute is set, if we know the document type
         val claim = Claim.fromDataItem(
@@ -1016,9 +1021,9 @@ private fun ExtractClaimsItems(
             documentTypeRepository = documentTypeRepository,
             fallbackDocumentType = fallbackDocumentType,
         )
-        SegmentedItemHeadingAndText(
-            heading = claim.displayName,
-            text = claim.render(),
+        SegmentedItemListClaim(
+            claim = claim,
+            nestedDisplayNameOf = { path -> issuerClaimDisplayNames.get(claim, path) },
             image = {
                 val icon = claim.attribute?.icon ?: Icon.PERSON
                 Icon(
@@ -1368,10 +1373,9 @@ private fun EventViewerVerification(
                             dataItem = claim.toDataItem(),
                             documentTypeRepository = documentTypeRepository
                         )
-                        val textValue = typedClaim.render()
-                        SegmentedItemHeadingAndText(
+                        SegmentedItemListClaim(
+                            claim = typedClaim,
                             heading = typedClaim.displayName + suffix,
-                            text = textValue,
                             image = {
                                 val icon = typedClaim.attribute?.icon ?: Icon.PERSON
                                 Icon(
