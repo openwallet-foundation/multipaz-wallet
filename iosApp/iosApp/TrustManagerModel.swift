@@ -267,12 +267,10 @@ class TrustManagerModel {
                 disableSignatureVerification: true
             )
             
-            let currentId = currentSignedRical.rical.id?.int64Value
-            let downloadedId = downloadedSignedRical.rical.id?.int64Value
+            let currentId = currentSignedRical.rical.id
+            let downloadedId = downloadedSignedRical.rical.id
             
-            if let curr = currentId, let down = downloadedId, down <= curr {
-                return TrustEntryUpdateResultAlreadyUpToDate(listType: "RICAL")
-            } else if currentId == nil && downloadedId == nil && data.toByteString() == ricalEntry.encodedSignedRical {
+            if downloadedId <= currentId {
                 return TrustEntryUpdateResultAlreadyUpToDate(listType: "RICAL")
             } else {
                 _ = try await mutableTm.updateRical(
@@ -282,8 +280,8 @@ class TrustManagerModel {
                 await refresh()
                 return TrustEntryUpdateResultUpdated(
                     listType: "RICAL",
-                    issueId: downloadedSignedRical.rical.id,
-                    previousIssueId: currentSignedRical.rical.id,
+                    issueId: KotlinLong(value: downloadedId),
+                    previousIssueId: KotlinLong(value: currentId),
                     certificateCount: Int32(downloadedSignedRical.rical.certificateInfos.count)
                 )
             }

@@ -213,9 +213,7 @@ struct TrustEntryScreen: View {
             SegmentedItemHeadingAndText(heading: "Type", text: rical.type)
             SegmentedItemHeadingAndText(heading: "Version", text: rical.version)
             SegmentedItemHeadingAndText(heading: "Provider", text: rical.provider)
-            if let id = rical.id {
-                SegmentedItemHeadingAndText(heading: "ID", text: "\(id)")
-            }
+            SegmentedItemHeadingAndText(heading: "ID", text: "\(rical.id)")
             SegmentedItemHeadingAndDate(
                 heading: "Issued at",
                 date: Date(timeIntervalSince1970: Double(rical.date.epochSeconds))
@@ -226,12 +224,10 @@ struct TrustEntryScreen: View {
                     date: Date(timeIntervalSince1970: Double(nextUpdate.epochSeconds))
                 )
             }
-            if let validUntil = rical.notAfter {
-                SegmentedItemHeadingAndDate(
-                    heading: "Valid until",
-                    date: Date(timeIntervalSince1970: Double(validUntil.epochSeconds))
-                )
-            }
+            SegmentedItemHeadingAndDate(
+                heading: "Valid until",
+                date: Date(timeIntervalSince1970: Double(rical.notAfter.epochSeconds))
+            )
             if let url = rical.latestRicalUrl {
                 SegmentedItemHeadingAndText(heading: "Update URL", text: url)
             }

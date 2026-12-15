@@ -260,7 +260,7 @@ private fun RicalDetails(
         )
         SegmentedItemHeadingAndText(
             heading = stringResource(R.string.trust_entry_viewer_id),
-            text = signedRical.rical.id?.toString() ?: "-"
+            text = signedRical.rical.id.toString()
         )
         SegmentedItemHeadingAndText(
             heading = stringResource(R.string.trust_entry_viewer_issued_at),
@@ -274,9 +274,7 @@ private fun RicalDetails(
         )
         SegmentedItemHeadingAndText(
             heading = stringResource(R.string.trust_entry_viewer_valid_until),
-            text = signedRical.rical.notAfter?.let {
-                formattedDateTime(it)
-            } ?: AnnotatedString("-")
+            text = formattedDateTime(signedRical.rical.notAfter)
         )
         SegmentedItemHeadingAndText(
             heading = stringResource(R.string.trust_entry_viewer_url),

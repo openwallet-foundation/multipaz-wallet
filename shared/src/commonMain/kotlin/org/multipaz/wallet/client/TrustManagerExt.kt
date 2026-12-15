@@ -127,11 +127,7 @@ suspend fun TrustManager.updateTrustEntry(
             val currentId = signedRical.rical.id
             val downloadedId = downloadedSignedRical.rical.id
 
-            if (currentId != null && downloadedId != null && downloadedId <= currentId) {
-                TrustEntryUpdateResult.AlreadyUpToDate(listType = "RICAL")
-            } else if (currentId == null && downloadedId == null &&
-                bytes.contentEquals(entry.encodedSignedRical.toByteArray())
-            ) {
+            if (downloadedId <= currentId) {
                 TrustEntryUpdateResult.AlreadyUpToDate(listType = "RICAL")
             } else {
                 updateRical(

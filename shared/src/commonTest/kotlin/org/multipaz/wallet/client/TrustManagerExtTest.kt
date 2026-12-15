@@ -101,7 +101,7 @@ class TrustManagerExtTest {
     }
 
     private suspend fun createTestRical(
-        id: Long?,
+        id: Long,
         ricalUrl: String? = "https://example.com/rical.cbor"
     ): Pair<ByteArray, X509Cert> {
         val now = Clock.System.now().truncateToWholeSeconds()
@@ -142,7 +142,7 @@ class TrustManagerExtTest {
             provider = "Test RICAL Provider",
             date = now,
             nextUpdate = null,
-            notAfter = null,
+            notAfter = validUntil,
             certificateInfos = listOf(
                 RicalCertificateInfo(
                     certificate = caCert
