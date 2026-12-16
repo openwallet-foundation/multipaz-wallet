@@ -43,7 +43,7 @@ class TrustManagerExtTest {
     private suspend fun createTestVical(
         issueId: Long?,
         vicalUrl: String? = "https://example.com/vical.cbor"
-    ): Pair<ByteArray, X509Cert> {
+    ): Pair<ByteString, X509Cert> {
         val now = Clock.System.now().truncateToWholeSeconds()
         val validFrom = now - 10.minutes
         val validUntil = now + 10.minutes
@@ -103,7 +103,7 @@ class TrustManagerExtTest {
     private suspend fun createTestRical(
         id: Long,
         ricalUrl: String? = "https://example.com/rical.cbor"
-    ): Pair<ByteArray, X509Cert> {
+    ): Pair<ByteString, X509Cert> {
         val now = Clock.System.now().truncateToWholeSeconds()
         val validFrom = now - 10.minutes
         val validUntil = now + 10.minutes
@@ -167,12 +167,12 @@ class TrustManagerExtTest {
     fun updateVical_alreadyUpToDate() = runTest {
         val (vicalBytes, _) = createTestVical(issueId = 2L)
         val trustManager = TrustManager(EphemeralStorage())
-        val entry = trustManager.addVical(ByteString(vicalBytes), TrustMetadata())
+        val entry = trustManager.addVical(vicalBytes, TrustMetadata())
 
         val mockEngine = MockEngine { request ->
             assertEquals("https://example.com/vical.cbor", request.url.toString())
             respond(
-                content = ByteReadChannel(vicalBytes),
+                content = ByteReadChannel(vicalBytes.toByteArray()),
                 status = HttpStatusCode.OK,
                 headers = headersOf(HttpHeaders.ContentType, "application/cbor")
             )
@@ -189,12 +189,12 @@ class TrustManagerExtTest {
         val (newBytes, _) = createTestVical(issueId = 2L)
 
         val trustManager = TrustManager(EphemeralStorage())
-        val entry = trustManager.addVical(ByteString(oldBytes), TrustMetadata(displayName = "Test VICAL"))
+        val entry = trustManager.addVical(oldBytes, TrustMetadata(displayName = "Test VICAL"))
 
         val mockEngine = MockEngine { request ->
             assertEquals("https://example.com/vical.cbor", request.url.toString())
             respond(
-                content = ByteReadChannel(newBytes),
+                content = ByteReadChannel(newBytes.toByteArray()),
                 status = HttpStatusCode.OK,
                 headers = headersOf(HttpHeaders.ContentType, "application/cbor")
             )
@@ -210,7 +210,7 @@ class TrustManagerExtTest {
         val updatedEntries = trustManager.getEntries()
         assertEquals(1, updatedEntries.size)
         val updatedEntry = updatedEntries.first() as TrustEntryVical
-        val parsed = SignedVical.parse(updatedEntry.encodedSignedVical.toByteArray(), disableSignatureVerification = true)
+        val parsed = SignedVical.parse(updatedEntry.encodedSignedVical, disableSignatureVerification = true)
         assertEquals(2L, parsed.vical.vicalIssueID)
         assertEquals("Test VICAL", updatedEntry.metadata.displayName)
     }
@@ -219,7 +219,7 @@ class TrustManagerExtTest {
     fun updateVical_noUpdateUrl() = runTest {
         val (vicalBytes, _) = createTestVical(issueId = 1L, vicalUrl = null)
         val trustManager = TrustManager(EphemeralStorage())
-        val entry = trustManager.addVical(ByteString(vicalBytes), TrustMetadata())
+        val entry = trustManager.addVical(vicalBytes, TrustMetadata())
 
         val mockEngine = MockEngine { respondError(HttpStatusCode.NotFound) }
         val httpClient = HttpClient(mockEngine)
@@ -234,12 +234,12 @@ class TrustManagerExtTest {
         val (newBytes, _) = createTestRical(id = 20L)
 
         val trustManager = TrustManager(EphemeralStorage())
-        val entry = trustManager.addRical(ByteString(oldBytes), TrustMetadata(displayName = "Test RICAL"))
+        val entry = trustManager.addRical(oldBytes, TrustMetadata(displayName = "Test RICAL"))
 
         val mockEngine = MockEngine { request ->
             assertEquals("https://example.com/rical.cbor", request.url.toString())
             respond(
-                content = ByteReadChannel(newBytes),
+                content = ByteReadChannel(newBytes.toByteArray()),
                 status = HttpStatusCode.OK,
                 headers = headersOf(HttpHeaders.ContentType, "application/cbor")
             )
@@ -255,7 +255,7 @@ class TrustManagerExtTest {
         val updatedEntries = trustManager.getEntries()
         assertEquals(1, updatedEntries.size)
         val updatedEntry = updatedEntries.first() as TrustEntryRical
-        val parsed = SignedRical.parse(updatedEntry.encodedSignedRical.toByteArray(), disableSignatureVerification = true)
+        val parsed = SignedRical.parse(updatedEntry.encodedSignedRical, disableSignatureVerification = true)
         assertEquals(20L, parsed.rical.id)
         assertEquals("Test RICAL", updatedEntry.metadata.displayName)
     }
@@ -267,18 +267,18 @@ class TrustManagerExtTest {
         val (ricalBytes, _) = createTestRical(id = 10L, ricalUrl = "https://example.com/rical.cbor")
 
         val trustManager = TrustManager(EphemeralStorage())
-        trustManager.addVical(ByteString(vicalOldBytes), TrustMetadata())
-        trustManager.addRical(ByteString(ricalBytes), TrustMetadata())
+        trustManager.addVical(vicalOldBytes, TrustMetadata())
+        trustManager.addRical(ricalBytes, TrustMetadata())
 
         val mockEngine = MockEngine { request ->
             when (request.url.toString()) {
                 "https://example.com/vical.cbor" -> respond(
-                    content = ByteReadChannel(vicalNewBytes),
+                    content = ByteReadChannel(vicalNewBytes.toByteArray()),
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, "application/cbor")
                 )
                 "https://example.com/rical.cbor" -> respond(
-                    content = ByteReadChannel(ricalBytes),
+                    content = ByteReadChannel(ricalBytes.toByteArray()),
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, "application/cbor")
                 )

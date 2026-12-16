@@ -321,7 +321,7 @@ class App private constructor() {
                 ),
                 selectSecureArea = { appData, createKeySettings ->
                     val settings = appData?.let {
-                        CredentialIssuerSettings.fromCbor(it.toByteArray())
+                        CredentialIssuerSettings.fromCbor(it)
                     }
                     val targetSecureArea = when (settings?.secureAreaToUse) {
                         CredentialIssuerSecureAreaType.PLATFORM_SECURE_AREA, CredentialIssuerSecureAreaType.CLOUD_SECURE_AREA, null -> secureArea
@@ -425,7 +425,7 @@ class App private constructor() {
     private data class PendingPreconsentNotification(
         val documentNames: List<String>,
         val verifierName: String?,
-        val cardArtBytes: ByteArray?
+        val cardArt: ByteString?
     )
     private var pendingPreconsentNotification: PendingPreconsentNotification? = null
 
@@ -488,7 +488,7 @@ class App private constructor() {
                         it.credential.document.displayName ?: it.credential.document.typeDisplayName
                     },
                     verifierName = trustedRequesterIdentity?.trustMetadata?.displayName,
-                    cardArtBytes = selection.matches.firstOrNull()?.credential?.document?.cardArt?.toByteArray()
+                    cardArt = selection.matches.firstOrNull()?.credential?.document?.cardArt
                 )
                 return selection
             }
@@ -545,7 +545,7 @@ class App private constructor() {
                             documentNames = detailsToPost.documentNames,
                             verifierName = detailsToPost.verifierName,
                             eventId = event.identifier,
-                            cardArtBytes = detailsToPost.cardArtBytes
+                            cardArt = detailsToPost.cardArt
                         )
                     }
                 }
@@ -758,14 +758,14 @@ class App private constructor() {
         }
     }
 
-    private fun applicationIconPng(): ByteArray {
+    private fun applicationIconPng(): ByteString {
         val drawable = applicationContext.applicationInfo.loadIcon(applicationContext.packageManager)
         val bitmap = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888)
         drawable.setBounds(0, 0, bitmap.width, bitmap.height)
         drawable.draw(Canvas(bitmap))
         return ByteArrayOutputStream().use { stream ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-            stream.toByteArray()
+            ByteString(stream.toByteArray())
         }
     }
 

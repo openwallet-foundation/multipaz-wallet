@@ -179,7 +179,7 @@ fun VerificationShowResponseDeveloperExtrasScreen(
     onBackClicked: () -> Unit,
     onViewCertChain: ((certChain: X509CertChain) -> Unit)?,
     revocationChecker: RevocationChecker? = null,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null,
     onViewJson: ((title: String, jsonString: String) -> Unit)? = null,
     onViewJwt: ((title: String, jwtString: String) -> Unit)? = null,
     telemetry: VerificationTelemetry? = null,
@@ -197,7 +197,7 @@ fun VerificationShowResponseDeveloperExtrasScreen(
     val verficationResult = remember { mutableStateOf<VerificationResult?>(null) }
     val revocationCheckStatuses = remember { mutableStateMapOf<Int, RevocationCheckStatus>() }
 
-    val wrappedOnViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = if (onViewCbor != null) {
+    val wrappedOnViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = if (onViewCbor != null) {
         { title, cborBytes ->
             savedScrollPosition = scrollState.value
             onViewCbor(title, cborBytes)
@@ -422,7 +422,7 @@ fun VerificationShowResponseDeveloperExtrasScreen(
 private suspend fun createPresentmentRecordSection(
     presentmentRecord: PresentmentRecord,
     telemetry: VerificationTelemetry? = null,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)?,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)?,
     onViewJson: ((title: String, jsonString: String) -> Unit)?,
     onViewJwt: ((title: String, jwtString: String) -> Unit)? = null
 ): Section {
@@ -493,13 +493,12 @@ private suspend fun createPresentmentRecordSection(
 
             val encInfo = presentmentRecord.encryptionInfo
             if (encInfo != null) {
-                val encInfoBytes = encInfo.toByteArray()
-                val formatted = "%,d".format(encInfoBytes.size)
+                val formatted = "%,d".format(encInfo.size)
                 lines.add(
                     Line(
                         header = "DC API encryption info",
                         value = ValueText("$formatted bytes of CBOR"),
-                        onClick = { onViewCbor?.invoke("DC API Encryption Info", encInfoBytes) },
+                        onClick = { onViewCbor?.invoke("DC API Encryption Info", encInfo) },
                         showChevron = true
                     )
                 )
@@ -765,7 +764,7 @@ private suspend fun parseResponse(
     verifiedPresentations: List<VerifiedPresentation>,
     issuerTrustManager: TrustManagerInterface,
     onViewCertChain: ((certChain: X509CertChain) -> Unit)?,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)?,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)?,
     onViewJson: ((title: String, jsonString: String) -> Unit)?,
     onViewJwt: ((title: String, jwtString: String) -> Unit)? = null,
     revocationChecker: RevocationChecker?,
@@ -840,7 +839,7 @@ private suspend fun parseResponse(
                             is RevocationStatus.IdentifierList -> {
                                 append("Format: IdentifierList\n")
                                 append("URI: ${revStatus.uri}\n")
-                                append("Identifier: ${revStatus.id.toByteArray().toHex()}\n")
+                                append("Identifier: ${revStatus.id.toHex()}\n")
                                 append("Cert in payload: ${if (revStatus.certificate != null) "Yes" else "No (using issuer cert)"}")
                             }
                         }
@@ -973,7 +972,7 @@ private suspend fun parseResponse(
                             is RevocationStatus.IdentifierList -> {
                                 append("Format: IdentifierList\n")
                                 append("URI: ${revStatus.uri}\n")
-                                append("Identifier: ${revStatus.id.toByteArray().toHex()}\n")
+                                append("Identifier: ${revStatus.id.toHex()}\n")
                                 append("Cert in payload: ${if (revStatus.certificate != null) "Yes" else "No (using issuer cert)"}")
                             }
                         }

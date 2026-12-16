@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.io.bytestring.ByteString
 import org.multipaz.compose.certificateviewer.X509CertViewer
 import org.multipaz.compose.items.SegmentedItemHeadingAndText
 import org.multipaz.compose.items.SegmentedItemList
@@ -37,7 +38,7 @@ fun TrustEntryRicalEntryViewer(
     trustManagerModel: TrustManagerModel,
     ricalTrustEntryId: String,
     certNum: Int,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null
 ) {
     val info = trustManagerModel.trustManagerInfos.collectAsState().value?.find {
         it.entry.identifier == ricalTrustEntryId

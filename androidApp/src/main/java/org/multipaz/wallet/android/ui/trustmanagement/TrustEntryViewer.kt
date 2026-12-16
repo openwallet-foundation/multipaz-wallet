@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.ImageLoader
+import kotlinx.io.bytestring.ByteString
 import org.multipaz.asn1.OID
 import org.multipaz.cbor.Cbor
 import org.multipaz.cbor.CborMap
@@ -73,7 +74,7 @@ fun TrustEntryViewer(
     onViewSignerCertificateChain: (certificateChain: X509CertChain) -> Unit,
     onViewVicalEntry: (vicalCertNum: Int) -> Unit,
     onViewRicalEntry: (ricalCertNum: Int) -> Unit,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null,
 ) {
     val entryInfo = trustManagerModel.trustManagerInfos.collectAsState().value?.find {
         it.entry.identifier == trustEntryId
@@ -166,7 +167,7 @@ private fun VicalDetails(
     signedVical: SignedVical,
     onViewVicalEntry: (vicalCertNum: Int) -> Unit,
     onViewCertificateChain: (certificateChain: X509CertChain) -> Unit,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null,
 ) {
     SegmentedItemList(
         title = stringResource(R.string.trust_entry_viewer_vical_data_heading)
@@ -241,7 +242,7 @@ private fun RicalDetails(
     signedRical: SignedRical,
     onViewRicalEntry: (ricalCertNum: Int) -> Unit,
     onViewCertificateChain: (certificateChain: X509CertChain) -> Unit,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null,
 ) {
     SegmentedItemList(
         title = stringResource(R.string.trust_entry_viewer_rical_data_heading)
@@ -325,7 +326,7 @@ internal fun ItemWithExtensions(
     heading: String,
     extensions: Map<String, DataItem>,
     modifier: Modifier = Modifier,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null,
 ) {
     val sb = StringBuilder()
     extensions.forEach { (key, value) ->
@@ -362,7 +363,7 @@ internal fun VicalCertificateInfo.RenderIconWithFallback(
     Branding.Current.collectAsState().value.AvatarIcon(
         size = size,
         name = displayNameWithFallback,
-        additionalData = certificate.encoded.toByteArray(),
+        additionalData = certificate.encoded,
         modifier = modifier
     )
 }
@@ -393,7 +394,7 @@ internal fun RicalCertificateInfo.RenderIconWithFallback(
     Branding.Current.collectAsState().value.AvatarIcon(
         size = size,
         name = displayNameWithFallback,
-        additionalData = certificate.encoded.toByteArray(),
+        additionalData = certificate.encoded,
         modifier = modifier
     )
 }

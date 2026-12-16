@@ -2,7 +2,6 @@ package org.multipaz.wallet.web
 
 import kotlinx.browser.window
 import kotlinx.datetime.Instant
-import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import org.multipaz.claim.Claim
@@ -185,9 +184,9 @@ val RenderClaimValue = FC<RenderClaimValueProps> { props ->
         try {
             if (claim.attribute?.type == DocumentAttributeType.Picture) {
                 if (claim is MdocClaim) {
-                    ByteString(claim.value.asBstr)
+                    claim.value.asBstr
                 } else if (claim is JsonClaim) {
-                    ByteString(claim.value.jsonPrimitive.content.fromBase64Url())
+                    claim.value.jsonPrimitive.content.fromBase64Url()
                 } else {
                     null
                 }

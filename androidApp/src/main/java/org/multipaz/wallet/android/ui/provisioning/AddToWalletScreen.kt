@@ -99,7 +99,7 @@ fun AddToWalletScreen(
         onResult = { files ->
             if (files.isNotEmpty()) {
                 coroutineScope.launch {
-                    onImportMpzPass(ByteString(files.first().toByteArray()))
+                    onImportMpzPass(files.first())
                 }
             }
         }

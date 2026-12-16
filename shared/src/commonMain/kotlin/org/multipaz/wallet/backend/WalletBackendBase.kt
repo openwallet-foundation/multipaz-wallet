@@ -92,7 +92,7 @@ abstract class WalletBackendBase: WalletBackend {
 
     override suspend fun getNonce(): String {
         val nonceTable = BackendEnvironment.getTable(nonceTableSpec)
-        val nonce = Crypto.secureRandom.nextBytes(16).toBase64Url()
+        val nonce = ByteString(Crypto.secureRandom.nextBytes(16)).toBase64Url()
         nonceTable.insert(
             key = nonce,
             data = ByteString(),
@@ -269,7 +269,7 @@ abstract class WalletBackendBase: WalletBackend {
 
         val walletClientsTable = BackendEnvironment.getTable(walletClientsTableSpec)
         val allClients = walletClientsTable.enumerateWithData().map { (_, data) ->
-            RemoteWalletClient.fromCbor(data.toByteArray())
+            RemoteWalletClient.fromCbor(data)
         }
 
         return allClients
@@ -296,13 +296,13 @@ abstract class WalletBackendBase: WalletBackend {
 
         val walletClientsTable = BackendEnvironment.getTable(walletClientsTableSpec)
         val targetClientData = walletClientsTable.get(key = clientId) ?: return
-        val targetClient = RemoteWalletClient.fromCbor(targetClientData.toByteArray())
+        val targetClient = RemoteWalletClient.fromCbor(targetClientData)
 
         if (targetClient.signedInUser?.sharedDataKey == callingUserSharedDataKey) {
             val updatedTargetClient = targetClient.copy(signedInUser = null)
             walletClientsTable.update(
                 key = clientId,
-                data = ByteString(updatedTargetClient.toCbor())
+                data = updatedTargetClient.toCbor()
             )
         }
     }
@@ -316,7 +316,7 @@ abstract class WalletBackendBase: WalletBackend {
         )
         val now = Clock.System.now().toEpochMilliseconds()
         val remoteWalletClient = if (walletClientEncoded != null) {
-            val existing = RemoteWalletClient.fromCbor(walletClientEncoded.toByteArray())
+            val existing = RemoteWalletClient.fromCbor(walletClientEncoded)
             existing.copy(
                 lastSeenMillis = now,
                 ipAddress = currentIp ?: existing.ipAddress
@@ -338,12 +338,12 @@ abstract class WalletBackendBase: WalletBackend {
         try {
             walletClientsTable.update(
                 key = remoteWalletClient.clientId,
-                data = ByteString(remoteWalletClient.toCbor())
+                data = remoteWalletClient.toCbor()
             )
         } catch (_: NoRecordStorageException) {
             walletClientsTable.insert(
                 key = remoteWalletClient.clientId,
-                data = ByteString(remoteWalletClient.toCbor())
+                data = remoteWalletClient.toCbor()
             )
         }
     }
@@ -367,7 +367,7 @@ abstract class WalletBackendBase: WalletBackend {
             key = sharedDataKey
         )
         if (sharedDataEncoded != null) {
-            val sharedData = SharedData.fromCbor(sharedDataEncoded.toByteArray())
+            val sharedData = SharedData.fromCbor(sharedDataEncoded)
             if (walletServerEncryptionKeySha256 != null) {
                 if (sharedData.walletServerEncryptionKeySha256 != walletServerEncryptionKeySha256) {
                     throw WalletBackendEncryptionKeyMismatchException("Wallet server encryption key isn't what was expected")
@@ -395,12 +395,12 @@ abstract class WalletBackendBase: WalletBackend {
         try {
             sharedDataTable.update(
                 key = sharedDataKey,
-                data = ByteString(sharedData.toCbor())
+                data = sharedData.toCbor()
             )
         } catch (_: NoRecordStorageException) {
             sharedDataTable.insert(
                 key = sharedDataKey,
-                data = ByteString(sharedData.toCbor())
+                data = sharedData.toCbor()
             )
         }
     }
@@ -575,7 +575,7 @@ abstract class WalletBackendBase: WalletBackend {
         val table = BackendEnvironment.getTable(verificationPayloadsTableSpec)
         val key = table.insert(
             key = null,
-            data = ByteString(entry.toCbor()),
+            data = entry.toCbor(),
             expiration = Clock.System.now() + duration
         )
         // key is guaranteed to be base64url-safe (TODO: assert this)
@@ -593,7 +593,7 @@ abstract class WalletBackendBase: WalletBackend {
         val table = BackendEnvironment.getTable(verificationPayloadsTableSpec)
         val data = table.get(requestId)
             ?: throw WalletBackendVerificationLinkExpiredException("This link has expired")
-        val entry = VerificationPayloadEntry.fromCbor(data.toByteArray())
+        val entry = VerificationPayloadEntry.fromCbor(data)
         return entry.encryptedVerificationPayload
     }
 
@@ -601,13 +601,13 @@ abstract class WalletBackendBase: WalletBackend {
         val payloadTable = BackendEnvironment.getTable(verificationPayloadsTableSpec)
         val payloadData = payloadTable.get(requestId)
             ?: throw WalletBackendVerificationLinkExpiredException("This link has expired")
-        val payloadEntry = VerificationPayloadEntry.fromCbor(payloadData.toByteArray())
+        val payloadEntry = VerificationPayloadEntry.fromCbor(payloadData)
 
         val entry = VerificationResponseEntry(payloadEntry.clientId, encryptedResponse)
         val table = BackendEnvironment.getTable(verificationResponsesTableSpec)
         table.insert(
             key = requestId,
-            data = ByteString(entry.toCbor()),
+            data = entry.toCbor(),
             expiration = Clock.System.now() + 5.days
         )
         payloadTable.delete(requestId)
@@ -616,7 +616,7 @@ abstract class WalletBackendBase: WalletBackend {
     override suspend fun getVerificationResponse(requestId: String): ByteString? {
         val table = BackendEnvironment.getTable(verificationResponsesTableSpec)
         val data = table.get(requestId) ?: return null
-        val entry = VerificationResponseEntry.fromCbor(data.toByteArray())
+        val entry = VerificationResponseEntry.fromCbor(data)
         val callerClientId = getClientId()
         if (entry.clientId != callerClientId) {
             throw IllegalStateException("Not authorized to access this verification response")
@@ -630,7 +630,7 @@ abstract class WalletBackendBase: WalletBackend {
 
         val payloadData = payloadTable.get(requestId)
         if (payloadData != null) {
-            val payloadEntry = VerificationPayloadEntry.fromCbor(payloadData.toByteArray())
+            val payloadEntry = VerificationPayloadEntry.fromCbor(payloadData)
             if (payloadEntry.clientId != callerClientId) {
                 throw IllegalStateException("Not authorized to delete this verification request")
             }
@@ -644,7 +644,7 @@ abstract class WalletBackendBase: WalletBackend {
 
         val responseData = responseTable.get(requestId)
         if (responseData != null) {
-            val responseEntry = VerificationResponseEntry.fromCbor(responseData.toByteArray())
+            val responseEntry = VerificationResponseEntry.fromCbor(responseData)
             if (responseEntry.clientId != callerClientId) {
                 throw IllegalStateException("Not authorized to delete this verification response")
             }
@@ -874,13 +874,15 @@ abstract class WalletBackendBase: WalletBackend {
                 }
                 // allow both base64url and hex encoding (common for certificate hashes)
                 val bytes = if (item.content.contains(':')) {
-                    item.jsonPrimitive.content.split(':').map { byteCode ->
-                        byteCode.toInt(16).toByte()
-                    }.toByteArray()
+                    ByteString(
+                        item.jsonPrimitive.content.split(':').map { byteCode ->
+                            byteCode.toInt(16).toByte()
+                        }.toByteArray()
+                    )
                 } else {
                     item.content.fromBase64Url()
                 }
-                add(ByteString(bytes))
+                add(bytes)
             }
         }
     }

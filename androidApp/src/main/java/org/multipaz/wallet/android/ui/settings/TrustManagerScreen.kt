@@ -49,6 +49,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.io.bytestring.decodeToString
 import org.multipaz.compose.items.SegmentedItemCenteredText
 import org.multipaz.compose.items.LazySegmentedItemList
 import org.multipaz.compose.pickers.FilePicker
@@ -194,7 +195,7 @@ fun TrustManagerScreen(
             if (files.isNotEmpty()) {
                 coroutineScope.launch {
                     try {
-                        val cert = X509Cert.fromPem(pemEncoding = files[0].toByteArray().decodeToString())
+                        val cert = X509Cert.fromPem(pemEncoding = files[0].decodeToString())
                         val entry = (user.trustManager as TrustManager).addX509Cert(
                             certificate = cert,
                             metadata = TrustMetadata()

@@ -176,8 +176,7 @@ struct CredentialInfoScreen: View {
     private func showDsKeyCertDetails(credential: MdocCredential) {
         Task {
             do {
-                let dataSize = Int32(credential.issuerProvidedData.size)
-                let issuerSigned = try Cbor.shared.decode(encodedCbor: credential.issuerProvidedData.toByteArray(startIndex: 0, endIndex: dataSize))
+                let issuerSigned = try Cbor.shared.decode(encodedCbor: credential.issuerProvidedData)
                 let issuerAuth = issuerSigned.get(key: "issuerAuth").asCoseSign1
                 
                 let coseLabel = CoseNumberLabel(number: Cose.shared.COSE_LABEL_X5CHAIN)

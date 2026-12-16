@@ -46,7 +46,7 @@ data class WalletClientSharedData(
     suspend fun getMpzPasses(): List<MpzPass> {
         return encodedMpzPasses?.mapNotNull {
             try {
-                MpzPass.fromDataItem(Cbor.decode(it.toByteArray()))
+                MpzPass.fromDataItem(Cbor.decode(it))
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Logger.e(TAG, "Failed to decode MpzPass from CBOR", e)
@@ -68,9 +68,7 @@ data class WalletClientSharedData(
             if (order.contains(pass.uniqueId)) order else order + pass.uniqueId
         }
         return copy(
-            encodedMpzPasses = encodedMpzPasses.orEmpty() + ByteString(
-                Cbor.encode(pass.toDataItem())
-            ),
+            encodedMpzPasses = encodedMpzPasses.orEmpty() + Cbor.encode(pass.toDataItem()),
             documentOrder = newOrder
         )
     }
@@ -88,7 +86,7 @@ data class WalletClientSharedData(
         return copy(
             encodedMpzPasses = encodedMpzPasses?.filter {
                 try {
-                    val p = MpzPass.fromDataItem(Cbor.decode(it.toByteArray()))
+                    val p = MpzPass.fromDataItem(Cbor.decode(it))
                     p.uniqueId != pass.uniqueId
                 } catch (e: Exception) {
                     false
@@ -230,7 +228,7 @@ private suspend fun DocumentStore.syncMpzPasses(
                     keylessIsoMdocDomain = mpzPassKeylessIsoMdocDomain,
                 )
                 withContext(NonCancellable) {
-                    document.setMpzPassData(ByteString(Cbor.encode(pass.toDataItem())))
+                    document.setMpzPassData(Cbor.encode(pass.toDataItem()))
                     if (initialPreconsentSetting != null) {
                         document.setPreconsentSetting(initialPreconsentSetting)
                     }
@@ -247,7 +245,7 @@ private suspend fun DocumentStore.syncMpzPasses(
                     keylessIsoMdocDomain = mpzPassKeylessIsoMdocDomain,
                 )
                 withContext(NonCancellable) {
-                    document.setMpzPassData(ByteString(Cbor.encode(pass.toDataItem())))
+                    document.setMpzPassData(Cbor.encode(pass.toDataItem()))
                     document.setPreconsentSetting(existingPreconsent)
                 }
                 Logger.i(TAG, "syncMpzPasses: Updated pass ${pass.uniqueId} from version $oldVersion to ${pass.version}")

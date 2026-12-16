@@ -25,7 +25,7 @@ fun WalletClientSignedInUser.ProfilePicture(
     size: Dp = 40.dp,
 ) {
     if (profilePicture != null) {
-        val bitmap = remember { decodeImage(profilePicture!!.toByteArray()) }
+        val bitmap = remember { decodeImage(profilePicture!!) }
         Box(
             modifier = modifier
                 .size(size)

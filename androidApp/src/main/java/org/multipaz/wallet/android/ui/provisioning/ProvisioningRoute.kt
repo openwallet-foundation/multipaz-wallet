@@ -57,9 +57,7 @@ fun ProvisioningRoute(
         modelResetAtStart.value = true
         if (credentialIssuer != null) {
             credentialIssuer as CredentialIssuerOpenID4VCI  // only one we support right now
-            val appData = credentialIssuer.credentialIssuerSettings?.let {
-                ByteString(it.toCbor())
-            }
+            val appData = credentialIssuer.credentialIssuerSettings?.toCbor()
             if (credentialIssuer.id != null) {
                 issuerUrl.value = credentialIssuer.url
                 try {
@@ -161,9 +159,7 @@ fun ProvisioningRoute(
                                 onCloseClicked()
                             },
                             onCredentialSelected = { selectedId ->
-                                val appData = credentialIssuer?.credentialIssuerSettings?.let {
-                                    ByteString(it.toCbor())
-                                }
+                                val appData = credentialIssuer?.credentialIssuerSettings?.toCbor()
                                 coroutineScope.launch {
                                     provisioningModel.launchOpenID4VCIProvisioning(
                                         issuerUrl = issuerUrl.value!!,
@@ -219,7 +215,7 @@ fun ProvisioningRoute(
                         val url = metadata?.url ?: issuerUrl.value ?: ""
                         val credentialId = metadata?.credentials?.keys?.firstOrNull() ?: ""
                         val provisionedDocument = WalletClientProvisionedDocumentOpenID4VCI(
-                            identifier = Random.nextBytes(16).toBase64Url(),
+                            identifier = ByteString(Random.nextBytes(16)).toBase64Url(),
                             cardArt = document.cardArt,
                             displayName = document.displayName,
                             typeDisplayName = document.typeDisplayName,

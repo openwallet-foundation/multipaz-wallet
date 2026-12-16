@@ -498,7 +498,7 @@ private suspend fun retrieveOrCreateEncryptionKey(
         }
         driveService.files().create(metadata, mediaContent).execute()
     }
-    Logger.i(TAG, "Woot resetEncryptionKey=$resetEncryptionKey newKeyBytes=${newKeyBytes.toHex()}")
+    Logger.i(TAG, "Created new encryption key (resetEncryptionKey=$resetEncryptionKey)")
     return@withContext newKeyBytes
 }
 

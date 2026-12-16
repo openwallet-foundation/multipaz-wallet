@@ -78,7 +78,7 @@ suspend fun Document.setProvisionedDocumentSetupNeeded(value: Boolean) {
  */
 val Document.preconsentSetting: DocumentPreconsentSetting
     get() = tags.getByteString(PRECONSENT_SETTING_TAG_KEY)?.let {
-        DocumentPreconsentSetting.fromCbor(it.toByteArray())
+        DocumentPreconsentSetting.fromCbor(it)
     } ?: DocumentPreconsentSetting.NeverRequireConsent
 
 /**
@@ -92,7 +92,7 @@ val Document.preconsentSetting: DocumentPreconsentSetting
  */
 suspend fun Document.setPreconsentSetting(value: DocumentPreconsentSetting) {
     edit {
-        tags.setByteString(PRECONSENT_SETTING_TAG_KEY, ByteString(value.toCbor()))
+        tags.setByteString(PRECONSENT_SETTING_TAG_KEY, value.toCbor())
     }
 }
 
@@ -116,7 +116,7 @@ val Document.mpzPassData: ByteString?
  */
 suspend fun Document.setMpzPassData(data: ByteString) {
     val isShareable = try {
-        val dataItem = Cbor.decode(data.toByteArray())
+        val dataItem = Cbor.decode(data)
         if (dataItem is CborArray && dataItem.items.size >= 2 && dataItem[0].asTstr == "MpzPass") {
             val secondElement = dataItem[1]
             val compressedBytes = when {
@@ -169,7 +169,7 @@ suspend fun Document.getMpzPass(disableSignatureVerification: Boolean = false): 
     val data = mpzPassData ?: return null
     return try {
         MpzPass.fromDataItem(
-            dataItem = Cbor.decode(data.toByteArray()),
+            dataItem = Cbor.decode(data),
             disableSignatureVerification = disableSignatureVerification
         )
     } catch (e: Exception) {

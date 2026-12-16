@@ -1,6 +1,8 @@
 package org.multipaz.wallet.android
 
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.decodeToString
+import kotlinx.io.bytestring.encodeToByteString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import org.multipaz.cbor.annotation.CborSerializable
@@ -16,6 +18,7 @@ import org.multipaz.securearea.SecureArea
 import org.multipaz.storage.Storage
 import org.multipaz.storage.StorageTableSpec
 import org.multipaz.util.Logger
+import org.multipaz.util.concat
 import org.multipaz.util.toBase64Url
 import org.multipaz.verification.VerificationSession
 import org.multipaz.wallet.android.settings.SettingsModel
@@ -158,7 +161,7 @@ suspend fun generateVerificationLink(
         responseEncryptionKey = responseEncryptionKey,
         openID4VPRequest = OpenID4VP.generateRequest(
             origin = origin,
-            nonce = nonce.toByteArray().toBase64Url(),
+            nonce = nonce.toBase64Url(),
             responseEncryptionKey = responseEncryptionKey.publicKey,
             verifierIdentities = verifierIdentities,
             responseMode = OpenID4VP.ResponseMode.DC_API,
@@ -193,17 +196,17 @@ suspend fun generateVerificationLink(
     }
     val envelopeStr = Json.encodeToString(envelope)
     Logger.i(TAG, "Cleartext data before encrypting: $envelopeStr")
-    val iv = Crypto.secureRandom.nextBytes(12)
+    val iv = ByteString(Crypto.secureRandom.nextBytes(12))
     val encryptedData = SecretKey(requestEncryptionKey.toByteArray()).use { secretKey ->
         Crypto.encrypt(
             algorithm = Algorithm.A256GCM,
             key = secretKey,
             nonce = iv,
-            messagePlaintext = envelopeStr.toByteArray(),
-            aad = byteArrayOf()
+            messagePlaintext = envelopeStr.encodeToByteString(),
+            aad = ByteString()
         )
     }
-    val cipherText = ByteString(iv + encryptedData)
+    val cipherText = iv.concat(encryptedData)
  
     val result = walletClient.createVerificationLink(
         encryptedVerificationPayload = cipherText,
@@ -219,7 +222,7 @@ suspend fun generateVerificationLink(
         storeResponse = settingsModel.verificationStoreResponse.value
     )
 
-    val linkWithEncryptionKey = result.link + "#${requestEncryptionKey.toByteArray().toBase64Url()}"
+    val linkWithEncryptionKey = result.link + "#${requestEncryptionKey.toBase64Url()}"
     return linkWithEncryptionKey
 }
 
@@ -241,20 +244,20 @@ private suspend fun savePendingVerification(
         isPending = true,
         storeResponse = storeResponse
     )
-    table.insert(requestId, ByteString(entry.toCbor()))
+    table.insert(requestId, entry.toCbor())
 }
 
 suspend fun markVerificationAsLogged(storage: Storage, item: LinkVerification) {
     val table = storage.getTable(linkVerificationsTableSpec)
     val updated = item.copy(logged = true)
-    table.update(item.requestId, ByteString(updated.toCbor()))
+    table.update(item.requestId, updated.toCbor())
 }
 
 suspend fun getPendingVerifications(storage: Storage): List<LinkVerification> {
     val table = storage.getTable(linkVerificationsTableSpec)
     val now = Clock.System.now().toEpochMilliseconds()
     val all = table.enumerateWithData().map { (key, data) ->
-        key to LinkVerification.fromCbor(data.toByteArray())
+        key to LinkVerification.fromCbor(data)
     }
     val pending = mutableListOf<LinkVerification>()
     for ((key, verification) in all) {
@@ -278,7 +281,7 @@ suspend fun getCompletedVerifications(storage: Storage): List<LinkVerification> 
     val table = storage.getTable(linkVerificationsTableSpec)
     val now = Clock.System.now().toEpochMilliseconds()
     val all = table.enumerateWithData().map { (key, data) ->
-        key to LinkVerification.fromCbor(data.toByteArray())
+        key to LinkVerification.fromCbor(data)
     }
     val completed = mutableListOf<LinkVerification>()
     for ((key, verification) in all) {
@@ -369,7 +372,7 @@ suspend fun checkVerificationResults(
                 encryptedResponse = response,
                 responseReceivedAtMillis = Clock.System.now().toEpochMilliseconds()
             )
-            table.update(verification.requestId, ByteString(updated.toCbor()))
+            table.update(verification.requestId, updated.toCbor())
             try {
                 walletClient.deleteVerificationResponse(verification.requestId)
             } catch (e: Exception) {
@@ -400,7 +403,7 @@ suspend fun checkVerificationResults(
                         )
                         val loggedEvent = eventLogger.addEvent(event)
                         val finalUpdated = updated.copy(logged = true, eventIdentifier = loggedEvent?.identifier)
-                        table.update(updated.requestId, ByteString(finalUpdated.toCbor()))
+                        table.update(updated.requestId, finalUpdated.toCbor())
                         onResponseReceived(finalUpdated)
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
@@ -422,11 +425,11 @@ suspend fun checkVerificationResults(
 }
 
 suspend fun LinkVerification.decryptResponse(): String {
-    val responseBytes = encryptedResponse?.toByteArray() ?: throw IllegalStateException("No response to decrypt")
+    val responseBytes = encryptedResponse ?: throw IllegalStateException("No response to decrypt")
     if (responseBytes.size < 12) throw IllegalStateException("Invalid encrypted response size")
 
-    val iv = responseBytes.sliceArray(0 until 12)
-    val ciphertext = responseBytes.sliceArray(12 until responseBytes.size)
+    val iv = responseBytes.substring(0, 12)
+    val ciphertext = responseBytes.substring(12)
 
     val plaintextBytes = SecretKey(requestEncryptionKey.toByteArray()).use { secretKey ->
         Crypto.decrypt(
@@ -434,7 +437,7 @@ suspend fun LinkVerification.decryptResponse(): String {
             key = secretKey,
             nonce = iv,
             messageCiphertext = ciphertext,
-            aad = byteArrayOf()
+            aad = ByteString()
         )
     }
     return plaintextBytes.decodeToString()

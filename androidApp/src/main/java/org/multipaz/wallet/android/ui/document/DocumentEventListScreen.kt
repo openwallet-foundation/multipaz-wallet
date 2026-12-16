@@ -204,7 +204,7 @@ private fun EventProvisioningForDocument(
         showChevron = true,
         image = {
             event.issuerData.display.logo?.let {
-                val bitmap = remember { decodeImage(it.toByteArray()) }
+                val bitmap = remember { decodeImage(it) }
                 Image(
                     modifier = Modifier.size(imageSize),
                     bitmap = bitmap,
@@ -238,7 +238,7 @@ private fun EventPresentmentForDocument(
         showChevron = true,
         image = {
             event.presentmentData?.trustMetadata?.displayIcon?.let {
-                val bitmap = remember { decodeImage(it.toByteArray()) }
+                val bitmap = remember { decodeImage(it) }
                 Image(
                     modifier = Modifier.size(imageSize),
                     bitmap = bitmap,

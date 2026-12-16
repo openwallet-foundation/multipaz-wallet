@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.isNotEmpty
 import org.multipaz.compose.document.DocumentModel
 import org.multipaz.util.fromHex
 import org.multipaz.wallet.android.R
@@ -62,7 +62,7 @@ fun AddReaderIdentifierDialog(
             TextButton(
                 enabled = isValid,
                 onClick = {
-                    val ski = ByteString(cleanInput.fromHex())
+                    val ski = cleanInput.fromHex()
                     val doc = documentInfo?.document
                     if (doc != null) {
                         val currentList = doc.readerIdentifiers

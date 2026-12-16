@@ -12,13 +12,15 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.isNotEmpty
 
 fun postPreconsentNotification(
     context: Context,
     documentNames: List<String>,
     verifierName: String?,
     eventId: String?,
-    cardArtBytes: ByteArray? = null
+    cardArt: ByteString? = null
 ) {
     val channelId = "preconsent_presentations"
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -68,10 +70,11 @@ fun postPreconsentNotification(
         .setContentIntent(pendingIntent)
         .setAutoCancel(true)
 
-    cardArtBytes?.let { bytes ->
+    cardArt?.let { bytes ->
         if (bytes.isNotEmpty()) {
             val bitmap = try {
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                val rawBytes = bytes.toByteArray()
+                BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
             } catch (e: Exception) {
                 null
             }

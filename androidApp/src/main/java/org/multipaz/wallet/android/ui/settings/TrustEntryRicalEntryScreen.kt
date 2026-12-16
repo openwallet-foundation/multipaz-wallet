@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import kotlinx.io.bytestring.ByteString
 import org.multipaz.compose.trustmanagement.TrustManagerModel
 import org.multipaz.wallet.android.R
 import org.multipaz.wallet.android.ui.AppBackButton
@@ -33,7 +34,7 @@ fun TrustEntryRicalEntryScreen(
     ricalTrustEntryId: String,
     certNum: Int,
     onBackClicked: () -> Unit,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null
 ) {
     val hazeState = remember { HazeState() }
     val scrollState = rememberScrollState()

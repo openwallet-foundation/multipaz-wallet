@@ -61,15 +61,15 @@ class DefaultConfigurationTest {
 
         assertEquals(
             "29753d5fff48dbcb1f4ad8d4fb88dbe40e9f063146c47b84563c58b77ade6df5",
-            Crypto.digest(Algorithm.SHA256, ecCert.encoded.toByteArray()).toHex(),
+            Crypto.digest(Algorithm.SHA256, ecCert.encoded).toHex(),
         )
         assertEquals(
             "76ab3883b6cda8f1e4cbb71d715d5065de943003a49a8a97f0332ca89d4f8407",
-            Crypto.digest(Algorithm.SHA256, pqCert.encoded.toByteArray()).toHex(),
+            Crypto.digest(Algorithm.SHA256, pqCert.encoded).toHex(),
         )
         assertEquals(
             "58af61a309e4e10cd1c608d829adbab9bbcb3f72aa26073ea26e68b30c8880ce",
-            Crypto.digest(Algorithm.SHA256, pqtCert.encoded.toByteArray()).toHex(),
+            Crypto.digest(Algorithm.SHA256, pqtCert.encoded).toHex(),
         )
 
         assertEquals(EcCurve.P384, (ecCert.publicKey as EcPublicKey).curve)

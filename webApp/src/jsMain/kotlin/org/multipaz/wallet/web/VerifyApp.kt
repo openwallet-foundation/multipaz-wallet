@@ -6,12 +6,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.await
 import kotlinx.coroutines.launch
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.decodeToString
+import kotlinx.io.bytestring.encodeToByteString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.multipaz.crypto.Algorithm
 import org.multipaz.crypto.Crypto
 import org.multipaz.crypto.SecretKey
 import org.multipaz.util.Logger
+import org.multipaz.util.concat
 import org.multipaz.util.fromBase64Url
 import org.multipaz.util.toBase64Url
 import org.multipaz.wallet.client.WalletClient
@@ -78,18 +81,17 @@ val VerifyApp = FC<VerifyAppProps> { props ->
         val scope = CoroutineScope(Dispatchers.Main)
         scope.launch {
             try {
-                val key = ByteString(keyB64.fromBase64Url())
+                val key = keyB64.fromBase64Url()
                 setEncryptionKey(key)
 
                 val encryptedPayload = props.walletClient.getVerificationPayload(reqId)
-                val encryptedBytes = encryptedPayload.toByteArray()
-                
-                if (encryptedBytes.size < 12) {
+
+                if (encryptedPayload.size < 12) {
                     throw Exception("Payload is too short")
                 }
 
-                val iv = encryptedBytes.copyOfRange(0, 12)
-                val ciphertext = encryptedBytes.copyOfRange(12, encryptedBytes.size)
+                val iv = encryptedPayload.substring(0, 12)
+                val ciphertext = encryptedPayload.substring(12)
 
                 val plaintextBytes = SecretKey(key.toByteArray()).use { secretKey ->
                     Crypto.decrypt(
@@ -97,7 +99,7 @@ val VerifyApp = FC<VerifyAppProps> { props ->
                         key = secretKey,
                         nonce = iv,
                         messageCiphertext = ciphertext,
-                        aad = byteArrayOf()
+                        aad = ByteString()
                     )
                 }
 
@@ -136,17 +138,17 @@ val VerifyApp = FC<VerifyAppProps> { props ->
                 
                 // Encrypt response using the same symmetric key
                 val key = encryptionKey ?: throw Exception("Encryption key is missing")
-                val iv = Crypto.secureRandom.nextBytes(12)
+                val iv = ByteString(Crypto.secureRandom.nextBytes(12))
                 val encryptedData = SecretKey(key.toByteArray()).use { secretKey ->
                     Crypto.encrypt(
                         algorithm = Algorithm.A256GCM,
                         key = secretKey,
                         nonce = iv,
-                        messagePlaintext = credentialStr.encodeToByteArray(),
-                        aad = byteArrayOf()
+                        messagePlaintext = credentialStr.encodeToByteString(),
+                        aad = ByteString()
                     )
                 }
-                val encryptedResponse = ByteString(iv + encryptedData)
+                val encryptedResponse = iv.concat(encryptedData)
 
                 val reqId = requestId ?: throw Exception("Request ID is missing")
                 props.walletClient.submitVerificationResponse(reqId, encryptedResponse)

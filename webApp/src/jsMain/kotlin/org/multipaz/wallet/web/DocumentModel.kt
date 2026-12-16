@@ -102,7 +102,7 @@ class DocumentModel private constructor(
 
     private suspend fun initialize() {
         storageData = documentStore.getTags().get<ByteString>(documentOrderKey)?.let {
-            DocumentModelStorageData.fromDataItem(Cbor.decode(it.toByteArray()))
+            DocumentModelStorageData.fromDataItem(Cbor.decode(it))
         } ?: DocumentModelStorageData()
 
         val docIds = documentStore.listDocumentIds()
@@ -207,7 +207,7 @@ class DocumentModel private constructor(
         }
         storageData.sortingOrder = sortingOrder
         documentStore.getTags().edit {
-            set(documentOrderKey, ByteString(Cbor.encode(storageData.toDataItem())))
+            set(documentOrderKey, Cbor.encode(storageData.toDataItem()))
         }
         _documentInfos.value = documentInfos
     }

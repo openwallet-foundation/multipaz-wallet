@@ -147,7 +147,7 @@ val App = FC<AppProps> { props ->
                             val scope = CoroutineScope(Dispatchers.Main)
                             scope.launch {
                                 try {
-                                    val pass = MpzPass.fromDataItem(Cbor.decode(encodedMpzPass.toByteArray()))
+                                    val pass = MpzPass.fromDataItem(Cbor.decode(encodedMpzPass))
                                     val existingDoc = props.documentStore.listDocuments().find { it.mpzPassId == pass.uniqueId }
                                     existingDoc?.mpzPassVersion?.let { existingVersion ->
                                         if (existingVersion >= pass.version) {

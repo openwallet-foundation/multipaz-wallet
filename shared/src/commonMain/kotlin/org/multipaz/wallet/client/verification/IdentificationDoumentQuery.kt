@@ -1,7 +1,6 @@
 package org.multipaz.wallet.client.verification
 
 import kotlinx.datetime.LocalDate
-import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.contentOrNull
@@ -69,7 +68,7 @@ data class IdentificationDocumentQuery(
                     issuingCountryCode = ns["issuing_country"]!!.value.asTstr,
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(ns["portrait"]!!.value.asBstr),
+                    portrait = ns["portrait"]!!.value.asBstr,
                     name = ns["given_name"]!!.value.asTstr + " " +
                             ns["family_name"]!!.value.asTstr,
                     birthDate = ns["birth_date"]!!.value.asDateString,
@@ -136,7 +135,7 @@ data class IdentificationDocumentQuery(
                     issuingCountryCode = ns["issuing_country"]!!.value.asTstr,
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(ns["portrait"]!!.value.asBstr),
+                    portrait = ns["portrait"]!!.value.asBstr,
                     name = "$givenName $familyName",
                     birthDate = ns["birth_date"]!!.value.asMap[Tstr("birth_date")]!!.asDateString,
                     streetAddress = ns["resident_address"]?.value?.asTstr,
@@ -176,7 +175,7 @@ data class IdentificationDocumentQuery(
                     issuingCountryCode = ns["issuing_country"]!!.value.asTstr,
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(ns["portrait"]!!.value.asBstr),
+                    portrait = ns["portrait"]!!.value.asBstr,
                     name = ns["given_name"]!!.value.asTstr + " " +
                             ns["family_name"]!!.value.asTstr,
                     birthDate = ns["birth_date"]!!.value.asDateString,
@@ -213,7 +212,7 @@ data class IdentificationDocumentQuery(
                     issuingCountryCode = claims["issuing_country"]!!.value.jsonPrimitive.content,
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(claims["picture"]!!.value.jsonPrimitive.content.fromBase64Url()),
+                    portrait = claims["picture"]!!.value.jsonPrimitive.content.fromBase64Url(),
                     name = claims["given_name"]!!.value.jsonPrimitive.content + " " +
                             claims["family_name"]!!.value.jsonPrimitive.content,
                     birthDate = LocalDate.parse(claims["birthdate"]!!.value.jsonPrimitive.content),
@@ -250,7 +249,7 @@ data class IdentificationDocumentQuery(
                     issuingCountryCode = "IN",
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(ns["ResidentImage"]!!.value.asBstr),
+                    portrait = ns["ResidentImage"]!!.value.asBstr,
                     name = ns["ResidentName"]!!.value.asTstr,
                     birthDate = ns["Dob"]!!.value.asDateString,
                     streetAddress = ns["Address"]?.value?.asTstr,
@@ -289,7 +288,7 @@ data class IdentificationDocumentQuery(
                     issuingCountryCode = ns["issuing_country"]!!.value.asTstr,
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(ns["portrait"]!!.value.asBstr),
+                    portrait = ns["portrait"]!!.value.asBstr,
                     name = ns["given_name"]!!.value.asTstr + " " +
                             ns["family_name"]!!.value.asTstr,
                     birthDate = ns["birth_date"]!!.value.asDateString,

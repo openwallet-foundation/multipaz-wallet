@@ -152,7 +152,7 @@ fun AppNavHost(
         while (true) {
             val encodedPass = mpzPassesToImportChannel.receive()
             try {
-                var pass: MpzPass? = MpzPass.fromDataItem(Cbor.decode(encodedPass.toByteArray()))
+                var pass: MpzPass? = MpzPass.fromDataItem(Cbor.decode(encodedPass))
                 val existingDoc = documentStore.listDocuments().find { it.mpzPassId == pass!!.uniqueId }
                 existingDoc?.mpzPassVersion?.let { existingVersion ->
                     if (existingVersion >= pass!!.version) {

@@ -7,6 +7,7 @@ import io.ktor.util.toLowerCasePreservingASCIIRules
 import io.ktor.util.toUpperCasePreservingASCIIRules
 import kotlinx.coroutines.withContext
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.encodeToByteString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -235,7 +236,7 @@ private suspend fun getLocalRootIdentity(
         val secureArea = BackendEnvironment.getInterface(SecureAreaProvider::class)!!.get()
         val rootSigningKeyDataTable = BackendEnvironment.getTable(rootSigningKeyDataTableSpec)
         val rootSigningKeyData = rootSigningKeyDataTable.get(serverIdentity.name)?.let {
-            val keyData = SigningKeyData.fromCbor(it.toByteArray())
+            val keyData = SigningKeyData.fromCbor(it)
             val cert = keyData.certChain.certificates.firstOrNull()
             val expectedPathLen = if (serverIdentity == ServerIdentity.KEY_ATTESTATION
                 || serverIdentity == ServerIdentity.CLOUD_SECURE_AREA_BINDING) 1 else 0
@@ -260,7 +261,7 @@ private suspend fun getLocalRootIdentity(
                 Logger.i(TAG, "Saving $serverIdentity root key and certificate")
                 rootSigningKeyDataTable.insert(
                     key = serverIdentity.name,
-                    data = ByteString(it.toCbor())
+                    data = it.toCbor()
                 )
             }
         }
@@ -356,7 +357,7 @@ private suspend fun createRootIdentity(
                         ASN1TagClass.CONTEXT_SPECIFIC,
                         ASN1Encoding.PRIMITIVE,
                         6,
-                        issuerUrl.encodeToByteArray()
+                        issuerUrl.encodeToByteString()
                     )
                 ))
             )
@@ -372,7 +373,7 @@ private suspend fun createRootIdentity(
                         ASN1TaggedObject(ASN1TagClass.CONTEXT_SPECIFIC, ASN1Encoding.CONSTRUCTED, 0, ASN1.encode(
                             ASN1TaggedObject(ASN1TagClass.CONTEXT_SPECIFIC, ASN1Encoding.CONSTRUCTED, 0, ASN1.encode(
                                 ASN1TaggedObject(ASN1TagClass.CONTEXT_SPECIFIC, ASN1Encoding.PRIMITIVE, 6,
-                                    crlUrl.encodeToByteArray()
+                                    crlUrl.encodeToByteString()
                                 )
                             ))
                         ))
@@ -504,7 +505,7 @@ suspend fun generateServerIdentityLeafCertificate(
                                 ASN1TagClass.CONTEXT_SPECIFIC,
                                 ASN1Encoding.PRIMITIVE,
                                 2, // dNSName
-                                dnsName.encodeToByteArray()
+                                dnsName.encodeToByteString()
                             )
                         ))
                     )

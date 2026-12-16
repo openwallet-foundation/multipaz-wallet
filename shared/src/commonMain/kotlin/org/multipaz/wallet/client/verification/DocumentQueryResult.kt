@@ -36,14 +36,14 @@ val DocumentQueryResult.portrait: ByteString?
     }
 
 /**
- * Checks whether the given byte array represents a JPEG 2000 image.
+ * Checks whether the given byte string represents a JPEG 2000 image.
  *
  * Checks for both JP2 file format header (`0x0000000C6A5020200D0A870A`) and J2K codestream header (`0xFF4FFF51`).
  *
  * @param bytes The raw bytes to inspect.
  * @return `true` if the bytes match a JPEG 2000 signature; `false` otherwise.
  */
-fun isJpeg2000(bytes: ByteArray): Boolean {
+fun isJpeg2000(bytes: ByteString): Boolean {
     val isJpeg2000Jp2 = bytes.size >= 12 &&
             (bytes[0].toInt() and 0xFF == 0x00) &&
             (bytes[1].toInt() and 0xFF == 0x00) &&
@@ -66,12 +66,12 @@ fun isJpeg2000(bytes: ByteArray): Boolean {
 }
 
 /**
- * Checks whether the given byte array represents a supported image format (JPEG, PNG, or JPEG 2000).
+ * Checks whether the given byte string represents a supported image format (JPEG, PNG, or JPEG 2000).
  *
  * @param bytes The raw bytes to inspect.
  * @return `true` if the bytes match a JPEG, PNG, or JPEG 2000 header and meet the minimum size requirement; `false` otherwise.
  */
-fun isJpegOrPng(bytes: ByteArray): Boolean {
+fun isJpegOrPng(bytes: ByteString): Boolean {
     if (bytes.size < 500) return false
     val isJpeg = bytes.size >= 3 &&
             (bytes[0].toInt() and 0xFF == 0xFF) &&
@@ -96,7 +96,7 @@ private fun UserDefinedDocumentQueryResult.extractPortraitImage(): ByteString? {
                 try {
                     val bytes = value.asBstr
                     if (isJpegOrPng(bytes)) {
-                        return ByteString(bytes)
+                        return bytes
                     }
                 } catch (_: Exception) {}
             }

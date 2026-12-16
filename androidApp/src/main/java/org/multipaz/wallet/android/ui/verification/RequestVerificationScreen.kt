@@ -429,7 +429,7 @@ fun RequestVerificationScreen(
                                     coroutineScope.launch {
                                         try {
                                             val origin = walletClient.getVerificationLinkOrigin()
-                                            val link = "$origin/web/verify?request=${item.requestId}#${item.requestEncryptionKey.toByteArray().toBase64Url()}"
+                                            val link = "$origin/web/verify?request=${item.requestId}#${item.requestEncryptionKey.toBase64Url()}"
                                             shareVerificationLink(context, link)
                                         } catch (e: Exception) {
                                             Logger.e(TAG, "Failed to share pending link", e)

@@ -477,7 +477,7 @@ class DocumentStoreTestHarness {
         )
 
         // Now that we have issuer-provided authentication data we certify the authentication key.
-        mdocCredential.certify(ByteString(issuerProvidedAuthenticationData))
+        mdocCredential.certify(issuerProvidedAuthenticationData)
     }
 
     private suspend fun addSdJwtVcCredential(

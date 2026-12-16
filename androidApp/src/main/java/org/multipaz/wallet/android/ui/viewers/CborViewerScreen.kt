@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
+import kotlinx.io.bytestring.ByteString
 import org.multipaz.cbor.Cdn
 import org.multipaz.cbor.CdnGeneratorOptions
 import org.multipaz.compose.viewers.CborViewer
@@ -45,7 +46,7 @@ import org.multipaz.wallet.android.ui.AppMediumTopAppBar
 @Composable
 fun CborViewerScreen(
     title: String,
-    cborBytes: ByteArray,
+    cborBytes: ByteString,
     onBackClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {

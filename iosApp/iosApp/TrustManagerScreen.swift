@@ -441,8 +441,7 @@ struct TrustManagerScreen: View {
 
     private static func extractSigningCurve(fromCoseSign1Data data: Data) -> EcCurve? {
         let byteString = data.toByteString()
-        let byteArray = byteString.toByteArray(startIndex: 0, endIndex: Int32(data.count))
-        guard let cbor = try? Cbor.shared.decode(encodedCbor: byteArray) else {
+        guard let cbor = try? Cbor.shared.decode(encodedCbor: byteString) else {
             return nil
         }
         let coseSign1 = CoseSign1.companion.fromDataItem(dataItem: cbor)

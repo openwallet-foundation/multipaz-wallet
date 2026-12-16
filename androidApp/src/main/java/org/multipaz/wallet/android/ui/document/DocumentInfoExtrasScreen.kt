@@ -40,6 +40,7 @@ import org.multipaz.wallet.android.ui.AppBackButton
 import org.multipaz.wallet.android.ui.AppMediumTopAppBar
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.io.bytestring.ByteString
 import org.multipaz.cbor.Bstr
 import org.multipaz.cbor.Cbor
 import org.multipaz.cbor.CborArray
@@ -69,7 +70,7 @@ fun DocumentInfoExtrasScreen(
     onBackClicked: () -> Unit,
     onCredentialClicked: (String) -> Unit,
     onReaderIdentifiersClicked: () -> Unit,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null
 ) {
     val hazeState = remember { HazeState() }
     val documentInfos by documentModel.documentInfos.collectAsState()
@@ -160,7 +161,7 @@ fun DocumentInfoExtrasScreen(
                             if (cardArt != null) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(text = "${cardArt.size} bytes")
-                                    val bitmap = remember(cardArt) { decodeImage(cardArt.toByteArray()) }
+                                    val bitmap = remember(cardArt) { decodeImage(cardArt) }
                                     Image(
                                         bitmap = bitmap,
                                         contentDescription = null,
@@ -179,7 +180,7 @@ fun DocumentInfoExtrasScreen(
                             if (issuerLogo != null) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(text = "${issuerLogo.size} bytes")
-                                    val bitmap = remember(issuerLogo) { decodeImage(issuerLogo.toByteArray()) }
+                                    val bitmap = remember(issuerLogo) { decodeImage(issuerLogo) }
                                     Image(
                                         bitmap = bitmap,
                                         contentDescription = null,
@@ -193,7 +194,7 @@ fun DocumentInfoExtrasScreen(
                     )
                     val authData = doc.authorizationData
                     val onAuthDataClick: (() -> Unit)? = if (authData != null && onViewCbor != null) {
-                        { onViewCbor("Authorization data", authData.toByteArray()) }
+                        { onViewCbor("Authorization data", authData) }
                     } else null
                     SegmentedItemHeadingAndText(
                         heading = "Authorization data",
@@ -219,7 +220,7 @@ fun DocumentInfoExtrasScreen(
                     )
                     val serializedMetadata = doc.metadata?.serialize()
                     val onMetadataClick: (() -> Unit)? = if (serializedMetadata != null && onViewCbor != null) {
-                        { onViewCbor("Metadata", serializedMetadata.toByteArray()) }
+                        { onViewCbor("Metadata", serializedMetadata) }
                     } else null
                     SegmentedItemHeadingAndText(
                         heading = "Metadata",

@@ -1,6 +1,5 @@
 package org.multipaz.wallet.client.verification
 
-import kotlinx.io.bytestring.ByteString
 import org.multipaz.documenttype.knowntypes.DrivingLicense
 import org.multipaz.verification.MdocVerifiedPresentation
 
@@ -46,7 +45,7 @@ data class DrivingPrivilegesDocumentQuery(
                     issuingCountryCode = ns["issuing_country"]!!.value.asTstr,
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(ns["portrait"]!!.value.asBstr),
+                    portrait = ns["portrait"]!!.value.asBstr,
                     name = ns["given_name"]!!.value.asTstr + " " +
                             ns["family_name"]!!.value.asTstr,
                     birthDate = ns["birth_date"]!!.value.asDateString,

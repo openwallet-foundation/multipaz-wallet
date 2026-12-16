@@ -75,7 +75,7 @@ class SettingsModel private constructor(
         defaultValue: T
     ) {
         val value = settingsTable.get(key)?.let {
-            val dataItem = Cbor.decode(it.toByteArray())
+            val dataItem = Cbor.decode(it)
             if (dataItem == Simple.NULL) {
                 null
             } else {
@@ -84,11 +84,11 @@ class SettingsModel private constructor(
                     Long::class -> dataItem.asNumber
                     Boolean::class -> dataItem.asBoolean
                     String::class -> dataItem.asTstr
-                    ByteString::class -> ByteString(dataItem.asBstr)
+                    ByteString::class -> dataItem.asBstr
                     List::class -> {
                         dataItem.asArray.map { item ->
                             when (item) {
-                                is Bstr -> ByteString(item.asBstr)
+                                is Bstr -> item.asBstr
                                 else -> (item as Tstr).value
                             }
                         }
@@ -114,13 +114,13 @@ class SettingsModel private constructor(
                             Long::class -> (newValue as Long).toDataItem()
                             Boolean::class -> (newValue as Boolean).toDataItem()
                             String::class -> (newValue as String).toDataItem()
-                            ByteString::class -> (newValue as ByteString).toByteArray().toDataItem()
+                            ByteString::class -> (newValue as ByteString).toDataItem()
                             List::class -> {
                                 buildCborArray {
                                     (newValue as List<*>).forEach { item ->
                                         when (item) {
                                             is String -> add(Tstr(item))
-                                            is ByteString -> add(item.toByteArray().toDataItem())
+                                            is ByteString -> add(item.toDataItem())
                                             else -> throw IllegalStateException("List element type not supported")
                                         }
                                     }
@@ -134,9 +134,9 @@ class SettingsModel private constructor(
                         }
                     }
                     if (settingsTable.get(key) == null) {
-                        settingsTable.insert(key, ByteString(Cbor.encode(dataItem)))
+                        settingsTable.insert(key, Cbor.encode(dataItem))
                     } else {
-                        settingsTable.update(key, ByteString(Cbor.encode(dataItem)))
+                        settingsTable.update(key, Cbor.encode(dataItem))
                     }
                 }
             }

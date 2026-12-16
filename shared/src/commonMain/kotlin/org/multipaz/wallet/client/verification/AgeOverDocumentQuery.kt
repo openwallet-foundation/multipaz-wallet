@@ -4,7 +4,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.yearsUntil
-import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -73,7 +72,7 @@ data class AgeOverDocumentQuery(
                     issuingCountryCode = ns["issuing_country"]!!.value.asTstr,
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(ns["portrait"]!!.value.asBstr),
+                    portrait = ns["portrait"]!!.value.asBstr,
                     isAgeOver = processAgeOver(dataElements = ns, atTime = atTime, targetAge = ageOver),
                 )
             }
@@ -111,7 +110,7 @@ data class AgeOverDocumentQuery(
                     issuingCountryCode = ns["issuing_country"]!!.value.asTstr,
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(ns["portrait"]!!.value.asBstr),
+                    portrait = ns["portrait"]!!.value.asBstr,
                     isAgeOver = processAgeOver(dataElements = ns, atTime = atTime, targetAge = ageOver),
                 )
             }
@@ -137,7 +136,7 @@ data class AgeOverDocumentQuery(
                     issuingCountryCode = ns["issuing_country"]!!.value.asTstr,
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(ns["portrait"]!!.value.asBstr),
+                    portrait = ns["portrait"]!!.value.asBstr,
                     isAgeOver = processAgeOver(
                         dataElements = ns,
                         atTime = atTime,
@@ -172,7 +171,7 @@ data class AgeOverDocumentQuery(
                     issuingCountryCode = claims["issuing_country"]!!.value.jsonPrimitive.content,
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(claims["picture"]!!.value.jsonPrimitive.content.fromBase64Url()),
+                    portrait = claims["picture"]!!.value.jsonPrimitive.content.fromBase64Url(),
                     isAgeOver = birthDate.yearsUntil(today) >= ageOver,
                 )
             }
@@ -199,7 +198,7 @@ data class AgeOverDocumentQuery(
                     issuingCountryCode = "IN",
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(ns["ResidentImage"]!!.value.asBstr),
+                    portrait = ns["ResidentImage"]!!.value.asBstr,
                     isAgeOver = processAgeOver(
                         dataElements = ns,
                         atTime = atTime,
@@ -235,7 +234,7 @@ data class AgeOverDocumentQuery(
                     issuingCountryCode = ns["issuing_country"]!!.value.asTstr,
                     revocationStatus = verifiedPresentation.revocationStatus,
                     certificateChain = verifiedPresentation.documentSignerCertChain,
-                    portrait = ByteString(ns["portrait"]!!.value.asBstr),
+                    portrait = ns["portrait"]!!.value.asBstr,
                     isAgeOver = processAgeOver(dataElements = ns, atTime = atTime, targetAge = ageOver),
                 )
             }

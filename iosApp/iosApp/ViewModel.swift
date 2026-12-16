@@ -389,8 +389,7 @@ class ViewModel {
 
     func importMpzPass(data: Data) async throws -> MultipazDocument {
         let byteString = data.toByteString()
-        let byteArray = byteString.toByteArray(startIndex: 0, endIndex: Int32(data.count))
-        let dataItem = try Cbor.shared.decode(encodedCbor: byteArray)
+        let dataItem = try Cbor.shared.decode(encodedCbor: byteString)
         let pass = try await MpzPass.companion.fromDataItem(
             dataItem: dataItem,
             disableSignatureVerification: false,

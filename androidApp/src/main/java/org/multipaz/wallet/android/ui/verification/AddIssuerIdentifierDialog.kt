@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.isNotEmpty
 import org.multipaz.util.fromHex
 import org.multipaz.wallet.android.R
 import org.multipaz.wallet.android.settings.SettingsModel
@@ -54,7 +54,7 @@ fun AddIssuerIdentifierDialog(
             TextButton(
                 enabled = isValid,
                 onClick = {
-                    val ski = ByteString(cleanInput.fromHex())
+                    val ski = cleanInput.fromHex()
                     val currentList = settingsModel.verificationIssuerIdentifiers.value
                     if (!currentList.contains(ski)) {
                         settingsModel.verificationIssuerIdentifiers.value = currentList + ski

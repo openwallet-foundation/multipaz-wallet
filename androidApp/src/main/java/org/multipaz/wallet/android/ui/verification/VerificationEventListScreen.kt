@@ -127,7 +127,7 @@ fun VerificationEventListScreen(
                             val docResult = queryResult.documents.firstOrNull()
                             val portraitBytes = docResult?.portrait
                             val portraitBitmap = portraitBytes?.let {
-                                decodeImage(it.toByteArray())
+                                decodeImage(it)
                             }
                             EventVerificationData(
                                 portrait = portraitBitmap,

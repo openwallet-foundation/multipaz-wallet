@@ -267,7 +267,7 @@ data class CborViewerDestination private constructor(
     val cborEncoded: String,
 ) : Destination() {
     companion object {
-        fun create(title: String, cborBytes: ByteArray): CborViewerDestination {
+        fun create(title: String, cborBytes: ByteString): CborViewerDestination {
             return CborViewerDestination(
                 title = title,
                 cborEncoded = cborBytes.toBase64Url()
@@ -503,12 +503,12 @@ data class Pkcs12PassphraseDialogDestination(
         pkcs12Data: ByteString,
         errorMessage: String? = null
     ): this(
-        pkcs12DataEncoded = pkcs12Data.toByteArray().toBase64Url(),
+        pkcs12DataEncoded = pkcs12Data.toBase64Url(),
         errorMessage = errorMessage
     )
 
     val pkcs12Data: ByteString
-        get() = ByteString(pkcs12DataEncoded.fromBase64Url())
+        get() = pkcs12DataEncoded.fromBase64Url()
 }
 
 @Serializable

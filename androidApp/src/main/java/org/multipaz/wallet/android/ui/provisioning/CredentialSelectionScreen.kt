@@ -106,7 +106,7 @@ fun CredentialSelectionScreen(
                         secondary = credential.format.toHumanReadable(),
                         image = {
                             credential.display.logo?.let {
-                                val bitmap = remember { decodeImage(it.toByteArray()) }
+                                val bitmap = remember { decodeImage(it) }
                                 Box(
                                     modifier = Modifier.size(24.dp),
                                     contentAlignment = Alignment.Center

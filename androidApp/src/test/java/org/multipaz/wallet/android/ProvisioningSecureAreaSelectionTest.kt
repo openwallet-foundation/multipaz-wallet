@@ -41,7 +41,7 @@ class ProvisioningSecureAreaSelectionTest {
             defaultDocumentProvisioningSettings = DocumentProvisioningSettings(),
             selectSecureArea = { appData, createKeySettings ->
                 val settings = appData?.let {
-                    CredentialIssuerSettings.fromCbor(it.toByteArray())
+                    CredentialIssuerSettings.fromCbor(it)
                 }
                 settings?.androidKeySettings?.let { aks ->
                     val builder = AndroidKeystoreCreateKeySettings.Builder(createKeySettings.nonce)
@@ -75,7 +75,7 @@ class ProvisioningSecureAreaSelectionTest {
                 useStrongBox = true
             )
         )
-        val strongBoxAppData = ByteString(settings.toCbor())
+        val strongBoxAppData = settings.toCbor()
         val docWithStrongBox = documentStore.createDocument(
             displayName = "Utopia PID (StrongBox)",
             typeDisplayName = "PID",

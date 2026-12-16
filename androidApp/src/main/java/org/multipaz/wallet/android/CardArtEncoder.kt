@@ -101,7 +101,7 @@ private fun decodeBitmap(bytes: ByteArray): Bitmap? {
 
     if (bitmap == null) {
         try {
-            val imageBitmap = decodeImage(bytes)
+            val imageBitmap = decodeImage(ByteString(bytes))
             bitmap = imageBitmap.asAndroidBitmap()
         } catch (_: Throwable) {
             // Ignore

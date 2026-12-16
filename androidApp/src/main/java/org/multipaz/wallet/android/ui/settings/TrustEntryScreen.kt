@@ -42,6 +42,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.io.bytestring.ByteString
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.multipaz.compose.trustmanagement.TrustManagerModel
 import org.multipaz.crypto.X509CertChain
@@ -75,7 +76,7 @@ fun TrustEntryScreen(
     onShowErrorDialog: (title: String, textMarkdown: String) -> Unit,
     onBackClicked: () -> Unit,
     showToast: (message: String) -> Unit,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null,
 ) {
     val hazeState = remember { HazeState() }
     val context = LocalContext.current

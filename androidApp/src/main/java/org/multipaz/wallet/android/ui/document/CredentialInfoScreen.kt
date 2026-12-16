@@ -57,6 +57,7 @@ import org.multipaz.revocation.getRevocationInfo
 import org.multipaz.trustmanagement.TrustManagerInterface
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.decodeToString
 import kotlinx.serialization.json.jsonPrimitive
 import org.multipaz.cbor.Cbor
@@ -97,7 +98,7 @@ fun CredentialInfoScreen(
     issuerTrustManager: TrustManagerInterface,
     onBackClicked: () -> Unit,
     onViewCertificateChain: (certChain: X509CertChain) -> Unit,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null,
     onViewJwt: ((title: String, jwtString: String) -> Unit)? = null,
     showToast: (message: String) -> Unit
 ) {
@@ -224,7 +225,7 @@ private fun CredentialInfoSection(
     revocationChecker: RevocationChecker,
     issuerTrustManager: TrustManagerInterface,
     onViewCertificateChain: (certChain: X509CertChain) -> Unit,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null,
     onViewJwt: ((title: String, jwtString: String) -> Unit)? = null,
     showToast: (message: String) -> Unit
 ) {
@@ -250,7 +251,7 @@ private fun CredentialInfoSection(
                     {
                         onViewCbor(
                             "Issuer provided data",
-                            credentialInfo.credential.issuerProvidedData.toByteArray()
+                            credentialInfo.credential.issuerProvidedData
                         )
                     }
                 } else null
@@ -289,7 +290,7 @@ private fun CredentialInfoSection(
         )
         when (credentialInfo.credential) {
             is MdocCredential -> {
-                val issuerSigned = Cbor.decode(credentialInfo.credential.issuerProvidedData.toByteArray())
+                val issuerSigned = Cbor.decode(credentialInfo.credential.issuerProvidedData)
                 val issuerAuth = issuerSigned["issuerAuth"].asCoseSign1
                 val msoBytes = try {
                     Cbor.decode(issuerAuth.payload!!).asTagged.asBstr
@@ -588,7 +589,7 @@ private fun RevocationCheckSection(
             "Index: ${status.idx}\nUrl: ${status.uri}"
         }
         is RevocationStatus.IdentifierList -> {
-            "Identifier: ${status.id.toByteArray().toHex()}\nUrl: ${status.uri}"
+            "Identifier: ${status.id.toHex()}\nUrl: ${status.uri}"
         }
         else -> "Unknown revocation data format"
     }

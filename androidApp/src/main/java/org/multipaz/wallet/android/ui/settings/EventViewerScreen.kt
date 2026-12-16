@@ -57,6 +57,7 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import kotlin.time.Instant
 import kotlinx.coroutines.launch
+import kotlinx.io.bytestring.ByteString
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
 import kotlinx.datetime.format.DateTimeComponents
@@ -162,7 +163,7 @@ fun EventViewerScreen(
     issuerTrustManager: CompositeTrustManager,
     settingsModel: SettingsModel? = null,
     onDeveloperExtrasClicked: ((presentmentRecord: PresentmentRecord, query: Query, atTime: Instant, telemetry: VerificationTelemetry?) -> Unit)? = null,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null,
     onViewJson: ((title: String, jsonString: String) -> Unit)? = null,
     onViewJwt: ((title: String, jwtString: String) -> Unit)? = null,
 ) {
@@ -396,7 +397,7 @@ private fun EventViewerPresentment(
     modifier: Modifier = Modifier,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     devModeEnabled: Boolean = false,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null,
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null,
     onViewJson: ((title: String, jsonString: String) -> Unit)? = null,
     onViewJwt: ((title: String, jwtString: String) -> Unit)? = null,
 ) {
@@ -423,7 +424,7 @@ private fun EventViewerPresentment(
     ) {
         val imageSize = 80.dp
         presentmentData?.trustMetadata?.displayIcon?.let {
-            val bitmap = remember { decodeImage(it.toByteArray()) }
+            val bitmap = remember { decodeImage(it) }
             Image(
                 modifier = Modifier.size(imageSize),
                 bitmap = bitmap,
@@ -954,7 +955,7 @@ private fun viewVpToken(
     vpToken: String,
     onViewJwt: ((title: String, jwtString: String) -> Unit)?,
     onViewJson: ((title: String, jsonString: String) -> Unit)?,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)?
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)?
 ) {
     if ((vpToken.contains('~') || (vpToken.contains('.') && !vpToken.startsWith("{"))) && onViewJwt != null) {
         onViewJwt("VP Token", vpToken)

@@ -463,13 +463,11 @@ class WalletClientTest {
             WalletBackendBase.sharedDataTableSpec
         )
         val initialOversizedSharedData = SharedData(
-            walletServerEncryptionKeySha256 = ByteString(
-                Crypto.digest(Algorithm.SHA256, fooEncryptionKey.toByteArray())
-            ),
+            walletServerEncryptionKeySha256 = Crypto.digest(Algorithm.SHA256, fooEncryptionKey),
             version = 1L,
             data = ByteString(Random.nextBytes(maxSizeBytes + 2000))
         )
-        sharedDataTable.update("g:${fooUser.id}", ByteString(initialOversizedSharedData.toCbor()))
+        sharedDataTable.update("g:${fooUser.id}", initialOversizedSharedData.toCbor())
 
         // 3. Attempting to update with equal or larger size fails.
         assertFailsWith(WalletBackendSharedDataTooLargeException::class) {
@@ -557,7 +555,7 @@ class WalletClientTest {
         assertEquals(fooUser, client.signedInUser.value)
         assertNotNull(client.getSharedData())
         assertTrue(client.getSharedData().isEmpty())
-        val sharedData = ByteString(WalletClientSharedData(emptyList()).toCbor())
+        val sharedData = WalletClientSharedData(emptyList()).toCbor()
         client.putSharedData(sharedData)
         assertEquals(sharedData, client.getSharedData())
 
@@ -591,7 +589,7 @@ class WalletClientTest {
             walletBackendEncryptionKey = fooEncryptionKey,
             resetSharedData = false
         )
-        val sharedData = ByteString(WalletClientSharedData(emptyList()).toCbor())
+        val sharedData = WalletClientSharedData(emptyList()).toCbor()
         client1.putSharedData(sharedData)
         assertFalse(client1.refreshSharedData())
 
@@ -616,9 +614,7 @@ class WalletClientTest {
 
         // Have client2 write new shared data and check that it's only updated on
         // client1 after refresh().
-        val sharedData2 = ByteString(
-            WalletClientSharedData().addMpzPass(getPass1()).toCbor()
-        )
+        val sharedData2 = WalletClientSharedData().addMpzPass(getPass1()).toCbor()
         client2.putSharedData(sharedData2)
         assertEquals(sharedData, client1.getSharedData())
         assertTrue(client1.refreshSharedData())

@@ -112,7 +112,7 @@ suspend fun PresentmentData.checkPreconsent(
                             // 2. Chain match by AKI/SKI
                             val approvedSki = approvedReader.certificate.subjectKeyIdentifier
                             if (approvedSki != null) {
-                                if (certs.any { it.authorityKeyIdentifier?.contentEquals(approvedSki) == true }) {
+                                if (certs.any { it.authorityKeyIdentifier == approvedSki }) {
                                     return@any true
                                 }
                             }

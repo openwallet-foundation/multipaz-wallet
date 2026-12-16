@@ -69,15 +69,13 @@ class TrustManagerModel {
                 var signedVical: SignedVical? = nil
                 var signedRical: SignedRical? = nil
                 if let vicalEntry = entry as? TrustEntryVical {
-                    let bytes = vicalEntry.encodedSignedVical.toByteArray(startIndex: 0, endIndex: vicalEntry.encodedSignedVical.size)
                     signedVical = try? await SignedVical.companion.parse(
-                        encodedSignedVical: bytes,
+                        encodedSignedVical: vicalEntry.encodedSignedVical,
                         disableSignatureVerification: true
                     )
                 } else if let ricalEntry = entry as? TrustEntryRical {
-                    let bytes = ricalEntry.encodedSignedRical.toByteArray(startIndex: 0, endIndex: ricalEntry.encodedSignedRical.size)
                     signedRical = try? await SignedRical.companion.parse(
-                        encodedSignedRical: bytes,
+                        encodedSignedRical: ricalEntry.encodedSignedRical,
                         disableSignatureVerification: true
                     )
                 }
@@ -110,9 +108,8 @@ class TrustManagerModel {
         }
         let byteString = encodedSignedVical.toByteString()
         if !disableSignatureVerification {
-            let byteArray = byteString.toByteArray(startIndex: 0, endIndex: Int32(encodedSignedVical.count))
             try await TrustManagerExtKt.validateSignedVical(
-                encodedSignedVical: byteArray
+                encodedSignedVical: byteString
             )
         }
         let entry = try await mutableTm.addVical(
@@ -133,9 +130,8 @@ class TrustManagerModel {
         }
         let byteString = encodedSignedRical.toByteString()
         if !disableSignatureVerification {
-            let byteArray = byteString.toByteArray(startIndex: 0, endIndex: Int32(encodedSignedRical.count))
             try await TrustManagerExtKt.validateSignedRical(
-                encodedSignedRical: byteArray
+                encodedSignedRical: byteString
             )
         }
         let entry = try await mutableTm.addRical(
@@ -168,9 +164,8 @@ class TrustManagerModel {
         }
         
         if let vicalEntry = entry as? TrustEntryVical {
-            let currentBytes = vicalEntry.encodedSignedVical.toByteArray(startIndex: 0, endIndex: vicalEntry.encodedSignedVical.size)
             let currentSignedVical = try await SignedVical.companion.parse(
-                encodedSignedVical: currentBytes,
+                encodedSignedVical: vicalEntry.encodedSignedVical,
                 disableSignatureVerification: true
             )
             guard let urlString = currentSignedVical.vical.vicalUrl,
@@ -188,7 +183,7 @@ class TrustManagerModel {
                 throw NSError(domain: "TrustManagerModel", code: 2, userInfo: [NSLocalizedDescriptionKey: "HTTP \(statusCode)"])
             }
             
-            let downloadedBytes = data.toByteString().toByteArray(startIndex: 0, endIndex: Int32(data.count))
+            let downloadedBytes = data.toByteString()
             
             // Validate signature or verify curve support
             do {
@@ -212,12 +207,12 @@ class TrustManagerModel {
             
             if let curr = currentIssueId, let down = downloadedIssueId, down <= curr {
                 return TrustEntryUpdateResultAlreadyUpToDate(listType: "VICAL")
-            } else if currentIssueId == nil && downloadedIssueId == nil && data.toByteString() == vicalEntry.encodedSignedVical {
+            } else if currentIssueId == nil && downloadedIssueId == nil && downloadedBytes == vicalEntry.encodedSignedVical {
                 return TrustEntryUpdateResultAlreadyUpToDate(listType: "VICAL")
             } else {
                 _ = try await mutableTm.updateVical(
                     entry: vicalEntry,
-                    encodedSignedVical: data.toByteString()
+                    encodedSignedVical: downloadedBytes
                 )
                 await refresh()
                 return TrustEntryUpdateResultUpdated(
@@ -228,9 +223,8 @@ class TrustManagerModel {
                 )
             }
         } else if let ricalEntry = entry as? TrustEntryRical {
-            let currentBytes = ricalEntry.encodedSignedRical.toByteArray(startIndex: 0, endIndex: ricalEntry.encodedSignedRical.size)
             let currentSignedRical = try await SignedRical.companion.parse(
-                encodedSignedRical: currentBytes,
+                encodedSignedRical: ricalEntry.encodedSignedRical,
                 disableSignatureVerification: true
             )
             guard let urlString = currentSignedRical.rical.latestRicalUrl,
@@ -248,7 +242,7 @@ class TrustManagerModel {
                 throw NSError(domain: "TrustManagerModel", code: 2, userInfo: [NSLocalizedDescriptionKey: "HTTP \(statusCode)"])
             }
             
-            let downloadedBytes = data.toByteString().toByteArray(startIndex: 0, endIndex: Int32(data.count))
+            let downloadedBytes = data.toByteString()
             
             // Validate signature or verify curve support
             do {
@@ -275,7 +269,7 @@ class TrustManagerModel {
             } else {
                 _ = try await mutableTm.updateRical(
                     entry: ricalEntry,
-                    encodedSignedRical: data.toByteString()
+                    encodedSignedRical: downloadedBytes
                 )
                 await refresh()
                 return TrustEntryUpdateResultUpdated(
@@ -304,8 +298,7 @@ class TrustManagerModel {
 
     static func extractSigningCurve(fromCoseSign1Data data: Data) -> EcCurve? {
         let byteString = data.toByteString()
-        let byteArray = byteString.toByteArray(startIndex: 0, endIndex: Int32(data.count))
-        guard let cbor = try? Cbor.shared.decode(encodedCbor: byteArray) else {
+        guard let cbor = try? Cbor.shared.decode(encodedCbor: byteString) else {
             return nil
         }
         let coseSign1 = CoseSign1.companion.fromDataItem(dataItem: cbor)

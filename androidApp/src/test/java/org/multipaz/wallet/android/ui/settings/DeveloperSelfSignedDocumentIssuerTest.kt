@@ -2,6 +2,7 @@ package org.multipaz.wallet.android.ui.settings
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
+import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.decodeToString
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -149,7 +150,7 @@ class DeveloperSelfSignedDocumentIssuerTest {
         assertEquals("Jane", dataElementMap["given_name"]?.asTstr)
         assertEquals("Doe", dataElementMap["family_name"]?.asTstr)
         assertEquals(testDob, dataElementMap["birth_date"]!!["birth_date"].asDateString)
-        assertEquals(testPortraitBytes.toList(), dataElementMap["portrait"]?.asBstr?.toList())
+        assertEquals(ByteString(testPortraitBytes), dataElementMap["portrait"]?.asBstr)
         assertEquals(testIssueDate, dataElementMap["issue_date"]?.asDateString)
         assertEquals(testExpiryDate, dataElementMap["expiry_date"]?.asDateString)
         assertEquals("Custom Issuing Authority", dataElementMap["issuing_authority"]?.asTstr)
@@ -205,7 +206,7 @@ class DeveloperSelfSignedDocumentIssuerTest {
         assertEquals(DrivingLicense.MDL_DOCTYPE, mdlCred.mso.docType)
         val mdlNsData = mdlCred.issuerNamespaces.data[DrivingLicense.MDL_NAMESPACE]!!
             .mapValues { it.value.dataElementValue }
-        assertEquals(testPortraitBytes.toList(), mdlNsData["portrait"]?.asBstr?.toList())
+        assertEquals(ByteString(testPortraitBytes), mdlNsData["portrait"]?.asBstr)
         assertEquals(20L, mdlNsData["age_in_years"]?.asNumber)
         assertEquals(true, mdlNsData["age_over_18"]?.asBoolean)
         assertEquals(false, mdlNsData["age_over_21"]?.asBoolean)
@@ -228,7 +229,7 @@ class DeveloperSelfSignedDocumentIssuerTest {
             .first() as MdocCredential
         val aadhaarNsData = aadhaarCred.issuerNamespaces.data[Aadhaar.AADHAAR_NAMESPACE]!!
             .mapValues { it.value.dataElementValue }
-        assertEquals(testPortraitBytes.toList(), aadhaarNsData["resident_image"]?.asBstr?.toList())
+        assertEquals(ByteString(testPortraitBytes), aadhaarNsData["resident_image"]?.asBstr)
     }
 
     @Test
@@ -282,7 +283,7 @@ class DeveloperSelfSignedDocumentIssuerTest {
             .mapValues { it.value.dataElementValue }
         assertEquals("Erika", euMdocData["given_name"]?.asTstr)
         assertEquals("Mustermann", euMdocData["family_name"]?.asTstr)
-        assertEquals(testPortraitBytes.toList(), euMdocData["portrait"]?.asBstr?.toList())
+        assertEquals(ByteString(testPortraitBytes), euMdocData["portrait"]?.asBstr)
         assertEquals("ZZ", euMdocData["place_of_birth"]?.get("country")?.asTstr)
         assertEquals("Sample State", euMdocData["place_of_birth"]?.get("region")?.asTstr)
         assertEquals("Sample City", euMdocData["place_of_birth"]?.get("locality")?.asTstr)
@@ -303,7 +304,7 @@ class DeveloperSelfSignedDocumentIssuerTest {
         assertEquals("Erika", processedPayload["given_name"]?.jsonPrimitive?.content)
         assertEquals("Mustermann", processedPayload["family_name"]?.jsonPrimitive?.content)
         assertEquals(
-            testPortraitBytes.toBase64Url(),
+            ByteString(testPortraitBytes).toBase64Url(),
             processedPayload["picture"]?.jsonPrimitive?.content
         )
         assertEquals(

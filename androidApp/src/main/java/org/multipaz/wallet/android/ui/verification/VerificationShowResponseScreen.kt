@@ -158,7 +158,7 @@ fun VerificationShowResponseScreen(
     onEventDelete: (() -> Unit)? = null,
     revocationChecker: RevocationChecker? = null,
     onTrustEntryClicked: ((trustManagerId: String, trustEntryId: String) -> Unit)? = null,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null
 ) {
     val localContext = LocalContext.current
     val coroutineScope = rememberUiBoundCoroutineScope { promptModel }
@@ -365,7 +365,7 @@ private fun ShowParsingFailedError(
 
 @Composable
 private fun ShowPortrait(portrait: ByteString) {
-    val portraitBitmap = remember { decodeImage(portrait.toByteArray()) }
+    val portraitBitmap = remember { decodeImage(portrait) }
 
     val imageRatio = portraitBitmap.width.toFloat() / portraitBitmap.height.toFloat()
     Box(
@@ -529,7 +529,7 @@ internal fun TrustPoint.RenderImage(
     modifier: Modifier = Modifier
 ) {
     metadata.displayIcon?.let {
-        val bitmap = remember { decodeImage(it.toByteArray()) }
+        val bitmap = remember { decodeImage(it) }
         Image(
             modifier = modifier.size(size),
             bitmap = bitmap,
@@ -1054,7 +1054,7 @@ fun ShowUserDefinedResult(
     verificationTime: Instant?,
     revocationChecker: RevocationChecker? = null,
     onTrustEntryClicked: ((trustManagerId: String, trustEntryId: String) -> Unit)? = null,
-    onViewCbor: ((title: String, cborBytes: ByteArray) -> Unit)? = null
+    onViewCbor: ((title: String, cborBytes: ByteString) -> Unit)? = null
 ) {
     val atTime = verificationTime ?: Clock.System.now()
     val revocationCheckResult = rememberRevocationCheckResult(result, revocationChecker, atTime)

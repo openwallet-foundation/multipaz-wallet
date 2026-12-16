@@ -233,8 +233,8 @@ private fun proximityPresentment(
                 addCapability(Capability.EXTENDED_REQUEST_SUPPORT, true.toDataItem())
             }
             val deviceEngagement = deviceEngagementObj.toDataItem()
-            val encodedDeviceEngagement = ByteString(Cbor.encode(deviceEngagement))
-            val qrCode = "mdoc:" + encodedDeviceEngagement.toByteArray().toBase64Url()
+            val encodedDeviceEngagement = Cbor.encode(deviceEngagement)
+            val qrCode = "mdoc:" + encodedDeviceEngagement.toBase64Url()
             qrCodeReady(qrCode)
 
             val transport = transports.waitForConnection(

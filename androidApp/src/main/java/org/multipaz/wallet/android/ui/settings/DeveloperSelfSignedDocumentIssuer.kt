@@ -264,7 +264,7 @@ YM2TzKkXtYaiiKAKBggqhkjOPQMBBw==
             is DocumentAttributeType.StringOptions ->
                 (type.options.firstOrNull { it.value != null }?.value ?: "").toDataItem()
             is DocumentAttributeType.Blob,
-            is DocumentAttributeType.Picture -> ByteArray(0).toDataItem()
+            is DocumentAttributeType.Picture -> ByteString().toDataItem()
             is DocumentAttributeType.ComplexType -> buildCborMap {}
         }
     }
@@ -422,7 +422,8 @@ YM2TzKkXtYaiiKAKBggqhkjOPQMBBw==
 
         val finalMdocDataElements = mdocDataElements.toMutableMap()
         if (peData != null && portraitBytes != null) {
-            finalMdocDataElements[Pair(peData.namespace, peData.dataElementName)] = portraitBytes.toDataItem()
+            finalMdocDataElements[Pair(peData.namespace, peData.dataElementName)] =
+                ByteString(portraitBytes).toDataItem()
         }
 
         val jsonPortraitClaim = findJsonPortraitClaimName(jsonDocType)
@@ -431,7 +432,7 @@ YM2TzKkXtYaiiKAKBggqhkjOPQMBBw==
                 put(k, v)
             }
             if (jsonPortraitClaim != null && portraitBytes != null) {
-                put(jsonPortraitClaim, JsonPrimitive(portraitBytes.toBase64Url()))
+                put(jsonPortraitClaim, JsonPrimitive(ByteString(portraitBytes).toBase64Url()))
             }
         }
 
@@ -591,7 +592,7 @@ YM2TzKkXtYaiiKAKBggqhkjOPQMBBw==
                         }
                     )
 
-                    mdocCredential.certify(ByteString(issuerProvidedAuthenticationData))
+                    mdocCredential.certify(issuerProvidedAuthenticationData)
                 }
             } else {
                 val mdocCredential = KeylessMdocCredential.create(
@@ -636,7 +637,7 @@ YM2TzKkXtYaiiKAKBggqhkjOPQMBBw==
                     }
                 )
 
-                mdocCredential.certify(ByteString(issuerProvidedAuthenticationData))
+                mdocCredential.certify(issuerProvidedAuthenticationData)
             }
         }
 

@@ -139,7 +139,7 @@ fun ManageTrustedReadersScreen(
                             showChevron = true,
                             image = {
                                 reader.metadata.displayIcon?.let {
-                                    val bitmap = remember { decodeImage(it.toByteArray()) }
+                                    val bitmap = remember { decodeImage(it) }
                                     Image(
                                         modifier = Modifier.size(48.dp),
                                         bitmap = bitmap,
@@ -195,7 +195,7 @@ fun ManageTrustedReadersScreen(
                             },
                             image = {
                                 point.metadata.displayIcon?.let {
-                                    val bitmap = remember { decodeImage(it.toByteArray()) }
+                                    val bitmap = remember { decodeImage(it) }
                                     Image(
                                         modifier = Modifier.size(48.dp),
                                         bitmap = bitmap,

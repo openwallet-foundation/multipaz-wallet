@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.multipaz.crypto.Crypto
@@ -72,7 +73,7 @@ fun runServer(
     }
     if (needAdminPassword) {
         adminPassword = configuration.getValue("admin_password")
-            ?: Crypto.secureRandom.nextBytes(15).toBase64Url().also {
+            ?: ByteString(Crypto.secureRandom.nextBytes(15)).toBase64Url().also {
                 Logger.e(TAG, "No 'admin_password' in config, generated: '$it'")
             }
     }

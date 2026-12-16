@@ -19,6 +19,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.encodeToByteString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -138,10 +139,10 @@ class EnrollmentImpl: Enrollment, RpcAuthInspector by serverAuth {
         enrollmentsMap[identity]?.responseChannel?.apply {
             send(signingKey)
         }
-        val data = ByteString(SigningKeyData(
+        val data = SigningKeyData(
             alias = alias,
             certChain = certChain
-        ).toCbor())
+        ).toCbor()
         val table = BackendEnvironment.getTable(enrollmentsTable)
         enrollmentsLock.withLock {
             if (table.get(identity.name) != null) {
@@ -258,7 +259,7 @@ class EnrollmentImpl: Enrollment, RpcAuthInspector by serverAuth {
             val table = storage.getTable(enrollmentsTable)
             val enrolled = table.get(serverIdentity.name)
             if (enrolled != null) {
-                val keyData = SigningKeyData.fromCbor(enrolled.toByteArray())
+                val keyData = SigningKeyData.fromCbor(enrolled)
                 val secureArea = backendEnvironment.getInterface(SecureAreaProvider::class)!!.get()
                 val loadedKey = AsymmetricKey.X509CertifiedSecureAreaBased(
                     secureArea = secureArea,
@@ -277,7 +278,7 @@ class EnrollmentImpl: Enrollment, RpcAuthInspector by serverAuth {
             // Request enrollment from the server
             // Channel needs some capacity so that sending the result to the channel is not blocked.
             val responseChannel = Channel<AsymmetricKey.X509Certified>(capacity = 1)
-            val requestId = Crypto.secureRandom.nextBytes(15).toBase64Url()
+            val requestId = ByteString(Crypto.secureRandom.nextBytes(15)).toBase64Url()
             val signingKeyDeferred = lazy {
                 // Launch lazily to avoid race conditions. By the time this is launched,
                 // ServerIdentityRecord has been created and inserted in enrollmentsMap.
@@ -383,7 +384,7 @@ class EnrollmentImpl: Enrollment, RpcAuthInspector by serverAuth {
             val dnsName = Url(configuration.baseUrl).host
             val value = (ASN1.decode(subjectAltNameExt) as? ASN1Sequence)?.elements?.get(0)
             if (value is ASN1TaggedObject) {
-                if (!dnsName.encodeToByteArray().contentEquals(value.content)) {
+                if (dnsName.encodeToByteString() != value.content) {
                     Logger.w(TAG, "Reader certificate subject alt name does not match server url")
                     return false
                 }

@@ -67,7 +67,7 @@ suspend fun handleNfcHandover(
             )
         )
         proximityReaderModel.setConnectionEndpoint(
-            deviceEngagement = Cbor.decode(scanResult.encodedDeviceEngagement.toByteArray()),
+            deviceEngagement = Cbor.decode(scanResult.encodedDeviceEngagement),
             handover = scanResult.handover,
             existingTransport = scanResult.transport,
             nfcHandoverType = scanResult.type,

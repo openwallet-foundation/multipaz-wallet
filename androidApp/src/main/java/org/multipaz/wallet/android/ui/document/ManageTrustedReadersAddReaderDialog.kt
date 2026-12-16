@@ -85,7 +85,7 @@ fun ManageTrustedReadersAddReaderDialog(
         onDismissRequest = onDismissed,
         icon = {
             selectedTrustPoint.metadata.displayIcon?.let {
-                val bitmap = remember { decodeImage(it.toByteArray()) }
+                val bitmap = remember { decodeImage(it) }
                 Image(
                     modifier = Modifier.size(48.dp),
                     bitmap = bitmap,

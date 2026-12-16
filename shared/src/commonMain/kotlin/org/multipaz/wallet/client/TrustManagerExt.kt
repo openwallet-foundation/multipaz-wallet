@@ -64,7 +64,7 @@ suspend fun TrustManager.updateTrustEntry(
     return when (entry) {
         is TrustEntryVical -> {
             val signedVical = SignedVical.parse(
-                encodedSignedVical = entry.encodedSignedVical.toByteArray(),
+                encodedSignedVical = entry.encodedSignedVical,
                 disableSignatureVerification = true
             )
             val url = signedVical.vical.vicalUrl
@@ -76,7 +76,7 @@ suspend fun TrustManager.updateTrustEntry(
             if (!response.status.isSuccess()) {
                 throw IllegalStateException("HTTP ${response.status.value}: ${response.status.description}")
             }
-            val bytes = response.readRawBytes()
+            val bytes = ByteString(response.readRawBytes())
 
             val downloadedSignedVical = SignedVical.parse(
                 encodedSignedVical = bytes,
@@ -88,13 +88,13 @@ suspend fun TrustManager.updateTrustEntry(
             if (currentIssueId != null && downloadedIssueId != null && downloadedIssueId <= currentIssueId) {
                 TrustEntryUpdateResult.AlreadyUpToDate(listType = "VICAL")
             } else if (currentIssueId == null && downloadedIssueId == null &&
-                bytes.contentEquals(entry.encodedSignedVical.toByteArray())
+                bytes == entry.encodedSignedVical
             ) {
                 TrustEntryUpdateResult.AlreadyUpToDate(listType = "VICAL")
             } else {
                 updateVical(
                     entry = entry,
-                    encodedSignedVical = ByteString(bytes)
+                    encodedSignedVical = bytes
                 )
                 TrustEntryUpdateResult.Updated(
                     listType = "VICAL",
@@ -106,7 +106,7 @@ suspend fun TrustManager.updateTrustEntry(
         }
         is TrustEntryRical -> {
             val signedRical = SignedRical.parse(
-                encodedSignedRical = entry.encodedSignedRical.toByteArray(),
+                encodedSignedRical = entry.encodedSignedRical,
                 disableSignatureVerification = true
             )
             val url = signedRical.rical.latestRicalUrl
@@ -118,7 +118,7 @@ suspend fun TrustManager.updateTrustEntry(
             if (!response.status.isSuccess()) {
                 throw IllegalStateException("HTTP ${response.status.value}: ${response.status.description}")
             }
-            val bytes = response.readRawBytes()
+            val bytes = ByteString(response.readRawBytes())
 
             val downloadedSignedRical = SignedRical.parse(
                 encodedSignedRical = bytes,
@@ -132,7 +132,7 @@ suspend fun TrustManager.updateTrustEntry(
             } else {
                 updateRical(
                     entry = entry,
-                    encodedSignedRical = ByteString(bytes)
+                    encodedSignedRical = bytes
                 )
                 TrustEntryUpdateResult.Updated(
                     listType = "RICAL",
@@ -186,7 +186,7 @@ suspend fun TrustManager.addVicalWithValidation(
     metadata: TrustMetadata = TrustMetadata(),
 ): TrustEntryVical {
     SignedVical.parse(
-        encodedSignedVical = encodedSignedVical.toByteArray(),
+        encodedSignedVical = encodedSignedVical,
         disableSignatureVerification = false
     )
     return addVical(
@@ -209,7 +209,7 @@ suspend fun TrustManager.addRicalWithValidation(
     metadata: TrustMetadata = TrustMetadata(),
 ): TrustEntryRical {
     SignedRical.parse(
-        encodedSignedRical = encodedSignedRical.toByteArray(),
+        encodedSignedRical = encodedSignedRical,
         disableSignatureVerification = false
     )
     return addRical(
@@ -225,7 +225,7 @@ suspend fun TrustManager.addRicalWithValidation(
  * @throws Exception if signature verification fails or the data is malformed.
  */
 @Throws(Exception::class)
-suspend fun validateSignedVical(encodedSignedVical: ByteArray) {
+suspend fun validateSignedVical(encodedSignedVical: ByteString) {
     SignedVical.parse(
         encodedSignedVical = encodedSignedVical,
         disableSignatureVerification = false
@@ -239,7 +239,7 @@ suspend fun validateSignedVical(encodedSignedVical: ByteArray) {
  * @throws Exception if signature verification fails or the data is malformed.
  */
 @Throws(Exception::class)
-suspend fun validateSignedRical(encodedSignedRical: ByteArray) {
+suspend fun validateSignedRical(encodedSignedRical: ByteString) {
     SignedRical.parse(
         encodedSignedRical = encodedSignedRical,
         disableSignatureVerification = false

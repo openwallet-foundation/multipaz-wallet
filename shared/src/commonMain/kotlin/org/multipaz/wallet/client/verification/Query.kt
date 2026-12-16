@@ -79,7 +79,7 @@ sealed class Query(
         val encryptionInfo = buildCborArray {
             add("dcapi")
             addCborMap {
-                put("nonce", nonce.toByteArray())
+                put("nonce", nonce)
                 put("recipientPublicKey", responseEncryptionKey.publicKey.toCoseKey().toDataItem())
             }
         }

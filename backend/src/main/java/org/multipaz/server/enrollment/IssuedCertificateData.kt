@@ -1,6 +1,7 @@
 package org.multipaz.server.enrollment
 
-import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.append
+import kotlinx.io.bytestring.buildByteString
 import org.multipaz.asn1.ASN1Integer
 import org.multipaz.cbor.annotation.CborSerializable
 import org.multipaz.crypto.EcPublicKey
@@ -31,11 +32,11 @@ internal data class IssuedCertificateData(
             val key = issuedCertificates.insert(
                 key = null,
                 partitionId = serverIdentity.name,
-                data = ByteString(IssuedCertificateData(
+                data = IssuedCertificateData(
                     subject = subject.name,
                     publicKey = publicKey,
                     expiration = expiration
-                ).toCbor()),
+                ).toCbor(),
                 expiration = expiration
             )
             return keyToSerial(key)
@@ -48,13 +49,18 @@ internal data class IssuedCertificateData(
         ): List<Pair<ASN1Integer, IssuedCertificateData>> =
             BackendEnvironment.getTable(issuedCertificatesTable)
                 .enumerateWithData(serverIdentity.name, afterKey, limit).map { (key, data) ->
-                    Pair(keyToSerial(key), fromCbor(data.toByteArray()))
+                    Pair(keyToSerial(key), fromCbor(data))
                 }
 
         private fun keyToSerial(key: String): ASN1Integer {
             // Create serial number from the key
             val data = key.fromBase64Url()
-            return ASN1Integer(byteArrayOf(data.size.toByte()) + data)
+            return ASN1Integer(
+                buildByteString(data.size + 1) {
+                    append(data.size.toByte())
+                    append(data)
+                }
+            )
         }
 
         private val issuedCertificatesTable = StorageTableSpec(

@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.isEmpty
 import org.multipaz.cbor.annotation.CborSerializable
 import org.multipaz.certifiedkeys.CertifiedKeyManager
 import org.multipaz.crypto.Algorithm
@@ -40,6 +41,7 @@ import org.multipaz.storage.Storage
 import org.multipaz.storage.StorageTableSpec
 import org.multipaz.trustmanagement.ConfigurableTrustManager
 import org.multipaz.util.Logger
+import org.multipaz.util.concat
 import org.multipaz.util.deflate
 import org.multipaz.util.inflate
 import org.multipaz.wallet.client.WalletClient.Companion.create
@@ -448,8 +450,9 @@ class WalletClient private constructor(
                         nonce = nonce,
                         authorizationCode = authorizationCode,
                         redirectUri = redirectUri,
-                        walletServerEncryptionKeySha256 = ByteString(
-                            Crypto.digest(Algorithm.SHA256, walletBackendEncryptionKey.toByteArray())
+                        walletServerEncryptionKeySha256 = Crypto.digest(
+                            Algorithm.SHA256,
+                            walletBackendEncryptionKey
                         ),
                         resetSharedData = resetSharedData,
                         initialSharedData = createInitialSharedData(walletBackendEncryptionKey),
@@ -521,8 +524,9 @@ class WalletClient private constructor(
                     walletBackend.signIn(
                         nonce = nonce,
                         googleIdTokenString = googleIdTokenString,
-                        walletServerEncryptionKeySha256 = ByteString(
-                            Crypto.digest(Algorithm.SHA256, walletBackendEncryptionKey.toByteArray())
+                        walletServerEncryptionKeySha256 = Crypto.digest(
+                            Algorithm.SHA256,
+                            walletBackendEncryptionKey
                         ),
                         resetSharedData = resetSharedData,
                         initialSharedData = createInitialSharedData(walletBackendEncryptionKey),
@@ -875,15 +879,15 @@ class WalletClient private constructor(
         Logger.i(TAG, "Server gave us version ${getSharedDataResult.version}")
 
         val decompressedData = if (getSharedDataResult.data.size == 0) {
-            byteArrayOf()
+            ByteString()
         } else {
             val encryptionKey = getEncryptionKey()
             val decryptedData = try {
                 Crypto.decrypt(
                     algorithm = Algorithm.A256GCM,
                     key = encryptionKey,
-                    nonce = getSharedDataResult.data.substring(0, 12).toByteArray(),
-                    messageCiphertext = getSharedDataResult.data.substring(12).toByteArray(),
+                    nonce = getSharedDataResult.data.substring(0, 12),
+                    messageCiphertext = getSharedDataResult.data.substring(12),
                 )
             } catch (e: IllegalStateException) {
                 Logger.w(TAG, "Decryption failed", e)
@@ -898,18 +902,18 @@ class WalletClient private constructor(
         val newData = LocalSharedData(
             signedInUser = currentData?.signedInUser ?: signedInUser!!,
             dataVersion = getSharedDataResult.version,
-            decryptedData = ByteString(decompressedData)
+            decryptedData = decompressedData
         )
         val localSharedDataTable = storage.getTable(localSharedDataTableSpec)
         try {
             localSharedDataTable.update(
                 key = LOCAL_SHARED_DATA_KEY,
-                data = ByteString(newData.toCbor())
+                data = newData.toCbor()
             )
         } catch (_: NoRecordStorageException) {
             localSharedDataTable.insert(
                 key = LOCAL_SHARED_DATA_KEY,
-                data = ByteString(newData.toCbor())
+                data = newData.toCbor()
             )
         }
         localSharedData = newData
@@ -924,7 +928,7 @@ class WalletClient private constructor(
         val localSharedDataTable = storage.getTable(localSharedDataTableSpec)
         val encodedLocalSharedData = localSharedDataTable.get(LOCAL_SHARED_DATA_KEY)
         if (encodedLocalSharedData != null) {
-            localSharedData = LocalSharedData.fromCbor(encodedLocalSharedData.toByteArray())
+            localSharedData = LocalSharedData.fromCbor(encodedLocalSharedData)
             return localSharedData
         }
         return null
@@ -934,40 +938,38 @@ class WalletClient private constructor(
         encryptionKey: ByteString
     ): ByteString {
         val data = ByteString()
-        val compressedData = data.toByteArray().deflate()
-        val nonce = Crypto.secureRandom.nextBytes(12)
+        val compressedData = data.deflate()
+        val nonce = ByteString(Crypto.secureRandom.nextBytes(12))
         val encryptedData = SecretKey(encryptionKey.toByteArray()).use { secretKey ->
             Crypto.encrypt(
                 algorithm = Algorithm.A256GCM,
                 key = secretKey,
                 nonce = nonce,
                 messagePlaintext = compressedData,
-                aad = byteArrayOf()
+                aad = ByteString()
             )
         }
-        return ByteString(nonce + encryptedData)
+        return nonce.concat(encryptedData)
     }
 
     private suspend fun putSharedDataInternal(data: ByteString) {
         check(lock.isLocked)
         val walletBackend = getWalletBackend()
 
-        val compressedData = data.toByteArray().deflate()
+        val compressedData = data.deflate()
         val encryptionKey = getEncryptionKey()
-        val nonce = Crypto.secureRandom.nextBytes(12)
-        val encryptedData = ByteString(
-            Crypto.encrypt(
-                algorithm = Algorithm.A256GCM,
-                key = encryptionKey,
-                nonce = nonce,
-                messagePlaintext = compressedData,
-                aad = byteArrayOf()
-            )
+        val nonce = ByteString(Crypto.secureRandom.nextBytes(12))
+        val encryptedData = Crypto.encrypt(
+            algorithm = Algorithm.A256GCM,
+            key = encryptionKey,
+            nonce = nonce,
+            messagePlaintext = compressedData,
+            aad = ByteString()
         )
 
         val newVersion = withContext(session) {
             try {
-                walletBackend.putSharedData(ByteString(nonce + encryptedData.toByteArray()))
+                walletBackend.putSharedData(nonce.concat(encryptedData))
             } catch (e: WalletBackendNotSignedInException) {
                 handleNotSignedInException(e)
             } catch (e: HttpTransport.HttpClientException) {
@@ -983,12 +985,12 @@ class WalletClient private constructor(
         try {
             localSharedDataTable.update(
                 key = LOCAL_SHARED_DATA_KEY,
-                data = ByteString(newData.toCbor())
+                data = newData.toCbor()
             )
         } catch (_: NoRecordStorageException) {
             localSharedDataTable.insert(
                 key = LOCAL_SHARED_DATA_KEY,
-                data = ByteString(newData.toCbor())
+                data = newData.toCbor()
             )
         }
         localSharedData = newData
@@ -1084,12 +1086,12 @@ class WalletClient private constructor(
         try {
             localPublicDataTable.update(
                 key = LOCAL_PUBLIC_DATA_KEY,
-                data = ByteString(localPublicData!!.toCbor())
+                data = localPublicData!!.toCbor()
             )
         } catch (_: NoRecordStorageException) {
             localPublicDataTable.insert(
                 key = LOCAL_PUBLIC_DATA_KEY,
-                data = ByteString(localPublicData!!.toCbor())
+                data = localPublicData!!.toCbor()
             )
         }
         return Pair(localPublicData!!, true)
@@ -1105,7 +1107,7 @@ class WalletClient private constructor(
         val localPublicDataTable = storage.getTable(localPublicDataTableSpec)
         val encodedLocalPublicData = localPublicDataTable.get(LOCAL_PUBLIC_DATA_KEY)
         if (encodedLocalPublicData != null) {
-            localPublicData = WalletClientPublicData.fromCbor(encodedLocalPublicData.toByteArray())
+            localPublicData = WalletClientPublicData.fromCbor(encodedLocalPublicData)
             return localPublicData
         }
         return null
@@ -1481,7 +1483,7 @@ class WalletClient private constructor(
     private suspend fun getWalletClientSharedData(checkWithWalletServer: Boolean = false): WalletClientSharedData? {
         check(lock.isLocked)
         val encodedSharedData = try {
-            getSharedDataInternal(checkWithWalletServer).first?.toByteArray() ?: return null
+            getSharedDataInternal(checkWithWalletServer).first ?: return null
         } catch (e: WalletBackendNotSignedInException) {
             return null
         }
@@ -1525,7 +1527,7 @@ class WalletClient private constructor(
             }
             try {
                 lock.withLock {
-                    putSharedDataInternal(ByteString(sharedData.toCbor()))
+                    putSharedDataInternal(sharedData.toCbor())
                     _sharedData.value = getWalletClientSharedData()
                 }
             } finally {

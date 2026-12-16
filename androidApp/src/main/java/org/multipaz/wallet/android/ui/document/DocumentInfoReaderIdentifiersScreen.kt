@@ -38,7 +38,7 @@ import coil3.compose.AsyncImage
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
-import kotlinx.io.bytestring.ByteString
+import kotlinx.io.bytestring.encodeToByteString
 import org.multipaz.compose.branding.Branding
 import org.multipaz.compose.decodeImage
 import org.multipaz.compose.document.DocumentModel
@@ -135,7 +135,7 @@ fun DocumentInfoReaderIdentifiersScreen(
 
         if (trustPoint.metadata.displayIcon != null) {
             val bitmap = remember(trustPoint.metadata.displayIcon) {
-                decodeImage(trustPoint.metadata.displayIcon!!.toByteArray())
+                decodeImage(trustPoint.metadata.displayIcon!!)
             }
             Image(
                 modifier = Modifier.size(48.dp),
@@ -160,7 +160,7 @@ fun DocumentInfoReaderIdentifiersScreen(
         val additionalData = when (entry) {
             is TrustEntryX509Cert -> entry.certificate.subjectKeyIdentifier
             null -> trustPoint.certificate.subjectKeyIdentifier
-            else -> entry.identifier.encodeToByteArray()
+            else -> entry.identifier.encodeToByteString()
         }
 
         Branding.Current.collectAsState().value.AvatarIcon(
@@ -174,7 +174,7 @@ fun DocumentInfoReaderIdentifiersScreen(
         value = readerTrustManager.getTrustPoints()
     }
     val availablePoints = allTrustPoints.filter { point ->
-        val ski = point.certificate.subjectKeyIdentifier?.let { ByteString(it) }
+        val ski = point.certificate.subjectKeyIdentifier
         ski != null && readerIdentifiers.none { it == ski }
     }
 
@@ -226,12 +226,12 @@ fun DocumentInfoReaderIdentifiersScreen(
                 } else {
                     readerIdentifiers.forEach { identifier ->
                         val trustPoint = allTrustPoints.find { point ->
-                            point.certificate.subjectKeyIdentifier?.let { ByteString(it) } == identifier
+                            point.certificate.subjectKeyIdentifier == identifier
                         }
                         val info = trustPoint?.let { findInfoForCertificate(it.certificate) }
                         val name = trustPoint?.metadata?.displayName
                             ?: trustPoint?.certificate?.subject?.toString()
-                            ?: identifier.toByteArray().toHex()
+                            ?: identifier.toHex()
                         val secondaryText = if (trustPoint == null) {
                             stringResource(R.string.document_info_reader_identifiers_no_trusted_verifier)
                         } else {
@@ -283,7 +283,7 @@ fun DocumentInfoReaderIdentifiersScreen(
                         val info = findInfoForCertificate(point.certificate)
                         val name = point.metadata.displayName ?: point.certificate.subject.toString()
                         val secondaryText = getSecondaryText(info)
-                        val ski = point.certificate.subjectKeyIdentifier?.let { ByteString(it) }
+                        val ski = point.certificate.subjectKeyIdentifier
                         SegmentedItemHeadingAndText(
                             modifier = Modifier.clickable {
                                 if (ski != null) {

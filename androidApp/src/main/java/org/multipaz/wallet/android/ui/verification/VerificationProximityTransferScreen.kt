@@ -253,7 +253,7 @@ fun VerificationProximityTransferScreen(
     val nfcScanOptions = remember {
         if (nfcPollingFramesInsertionSupported) {
             NfcScanOptions(
-                pollingFrameData = ByteString("6a0281030000".fromHex())
+                pollingFrameData = "6a0281030000".fromHex()
             )
         } else {
             NfcScanOptions()
