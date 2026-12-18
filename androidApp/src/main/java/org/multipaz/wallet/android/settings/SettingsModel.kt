@@ -68,6 +68,7 @@ class SettingsModel private constructor(
     }
 
     private val boundItems = mutableListOf<BoundItem<*>>()
+    private val startObservers = mutableListOf<() -> Unit>()
 
     private suspend inline fun<reified T> bind(
         variable: MutableStateFlow<T>,
@@ -104,7 +105,7 @@ class SettingsModel private constructor(
         variable.value = value as T
 
         if (!readOnly) {
-            CoroutineScope(Dispatchers.Default).launch {
+            val observe: suspend () -> Unit = {
                 variable.asStateFlow().collect { newValue ->
                     val dataItem = if (newValue == null) {
                         Simple.NULL
@@ -140,6 +141,9 @@ class SettingsModel private constructor(
                     }
                 }
             }
+            startObservers.add {
+                CoroutineScope(Dispatchers.Default).launch { observe() }
+            }
         }
         boundItems.add(BoundItem(variable, defaultValue))
     }
@@ -171,6 +175,10 @@ class SettingsModel private constructor(
         bind(customVerificationReaderKey, "customVerificationReaderKey", null)
         bind(customVerificationReaderCertChain, "customVerificationReaderCertChain", null)
         bind(presentmentFaceMatcher, "presentmentFaceMatcher", "MobileFaceNet")
+
+        // Start persistence only after all reads succeed, so a retry cannot leave duplicate observers.
+        startObservers.forEach { it() }
+        startObservers.clear()
 
         Logger.isDebugEnabled = loggingDebugEnabled.value
         CoroutineScope(Dispatchers.Default).launch {

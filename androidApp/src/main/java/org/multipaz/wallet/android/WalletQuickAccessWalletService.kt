@@ -48,10 +48,10 @@ class WalletQuickAccessWalletService: QuickAccessWalletService() {
     override fun getGestureTargetActivityPendingIntent(): PendingIntent {
         val (source, app) = runBlocking {
             val t0 = Clock.System.now()
-            val app = App.getInstance()
-            val source = App.getPresentmentSource()
+            val app = App.getPresentmentInstance()
+            val source = app.presentmentSource
             val t1 = Clock.System.now()
-            Logger.i(TAG, "App initialized in ${(t1 - t0).inWholeMilliseconds} ms")
+            Logger.i(TAG, "Presentment source ready in ${(t1 - t0).inWholeMilliseconds} ms")
             Pair(source, app)
         }
         return getPendingIntentForLaunchingQuickAccessWallet(
