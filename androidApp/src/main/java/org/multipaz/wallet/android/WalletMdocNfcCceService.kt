@@ -12,13 +12,13 @@ private const val TAG = "WalletMdocNfcCceService"
 class WalletMdocNfcCceService : MdocNfcCceService() {
 
     override suspend fun getSettings(): Settings {
-        // TODO: optimize initialization of App so we can just get settingsModel and presentmentSource() out
         val t0 = Clock.System.now()
-        val source = App.getPresentmentSource()
+        val app = App.getPresentmentInstance()
+        val source = app.presentmentSource
         val t1 = Clock.System.now()
-        Logger.i(TAG, "App initialized in ${(t1 - t0).inWholeMilliseconds} ms")
+        Logger.i(TAG, "Presentment source ready in ${(t1 - t0).inWholeMilliseconds} ms")
 
-        val focusedDocumentId = App.getInstance().focusedDocumentId
+        val focusedDocumentId = app.focusedDocumentId
         val focusedDocument = focusedDocumentId?.let { source.documentStore.lookupDocument(it) }
         Logger.i(TAG, "Focused document at tap-time: $focusedDocumentId: ${focusedDocument?.displayName}")
 

@@ -23,6 +23,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -33,8 +36,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.io.bytestring.ByteString
 import org.bouncycastle.jce.provider.BouncyCastleProvider
@@ -152,9 +153,28 @@ class App private constructor() {
     private lateinit var documentModel: DocumentModel
     lateinit var eventLogger: SimpleEventLogger
         private set
-    lateinit var faceMatcherRepository: FaceMatcherRepository
+    val faceMatcherRepository: FaceMatcherRepository by lazy {
+        val modelBytes = applicationContext.assets.open("mobile_facenet.tflite").use {
+            ByteString(it.readBytes())
+        }
+        FaceMatcherRepository().apply {
+            add(
+                FaceNetFaceMatcher(
+                    modelBytes = modelBytes,
+                    config = FaceNetModelConfig.MOBILE_FACENET
+                )
+            )
+            add(
+                FaceNetFaceMatcher(
+                    modelBytes = modelBytes,
+                    config = FaceNetModelConfig.MOBILE_FACENET,
+                    debug = true
+                )
+            )
+        }
+    }
+    internal lateinit var presentmentSource: PresentmentSource
         private set
-    private lateinit var presentmentSource: PresentmentSource
     lateinit var provisioningModel: ProvisioningModel
         private set
 
@@ -178,7 +198,7 @@ class App private constructor() {
     lateinit var externalNfcReaderStore: ExternalNfcReaderStore
     private val promptModel = Platform.promptModel
 
-    private suspend fun initialize() {
+    private suspend fun initializePresentment() {
         Branding.setCurrent(WalletBranding)
         storage = Platform.nonBackedUpStorage
         secureArea = Platform.getSecureArea(storage)
@@ -191,24 +211,6 @@ class App private constructor() {
         val longfellow = LongfellowZkSystem()
         longfellow.addDefaultCircuits()
         zkSystemRepository.add(longfellow)
-        val modelBytes = applicationContext.assets.open("mobile_facenet.tflite").use {
-            ByteString(it.readBytes())
-        }
-        faceMatcherRepository = FaceMatcherRepository().apply {
-            add(
-                FaceNetFaceMatcher(
-                    modelBytes = modelBytes,
-                    config = FaceNetModelConfig.MOBILE_FACENET
-                )
-            )
-            add(
-                FaceNetFaceMatcher(
-                    modelBytes = modelBytes,
-                    config = FaceNetModelConfig.MOBILE_FACENET,
-                    debug = true
-                )
-            )
-        }
         documentTypeRepository = DocumentTypeRepository()
         documentTypeRepository.addKnownTypes()
         documentTypeRepository.addUtopiaTypes()
@@ -216,11 +218,7 @@ class App private constructor() {
         transactionDataRendererRepository = TransactionDataRendererRepository().apply {
             addDefaultComposeRenderers()
         }
-        documentModel = DocumentModel.create(
-            documentStore = documentStore,
-            documentTypeRepository = documentTypeRepository,
-            badgeFunction = ::getBadges
-        )
+        settingsModel = SettingsModel.create(storage)
         eventLogger = SimpleEventLogger(
             storage = storage,
             onAddEvent = ::onAddEvent
@@ -243,7 +241,7 @@ class App private constructor() {
             resolveTrustFn = { requester ->
                 for (identity in requester.requesterIdentities) {
                     val certChain = identity.certChain
-                    val trustResult = readerTrustManager.verify(certChain.certificates)
+                    val trustResult = readerTrust.get().verify(certChain.certificates)
                     if (trustResult.isTrusted) {
                         return@SimplePresentmentSource TrustedRequesterIdentity(
                             identity = identity,
@@ -263,42 +261,52 @@ class App private constructor() {
             domainsKeylessSdJwt = listOf(Domains.DOMAIN_SDJWT_KEYLESS, Domains.DOMAIN_SDJWT_SOFTWARE),
             transactionDataRendererRepository = transactionDataRendererRepository
         )
-        val digitalCredentials = DigitalCredentialsCredman.create()
-        if (digitalCredentials.registerAvailable) {
-            try {
-                digitalCredentials.register(
-                    documentStore = documentStore,
-                    documentTypeRepository = documentTypeRepository,
-                )
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Logger.w(TAG, "Error registering with W3C DC API", e)
-            }
+    }
 
-            // Re-register if document store changes...
-            CoroutineScope(Dispatchers.IO).launch {
-                documentStore.eventFlow
-                    .onEach { event ->
-                        if (event is DocumentCredentialUsageUpdated) {
-                            return@onEach
-                        }
-                        Logger.i(
-                            TAG,
-                            "DocumentStore event ${event::class.simpleName} ${event.documentId}"
-                        )
-                        try {
-                            digitalCredentials.register(
-                                documentStore = documentStore,
-                                documentTypeRepository = documentTypeRepository,
-                            )
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            Logger.w(TAG, "Error registering with W3C DC API", e)
-                        }
-                    }
-                    .launchIn(this)
-            }
-        }
+    private val documentModelInitializer = SuspendInitializer {
+        DocumentModel.create(
+            documentStore = documentStore,
+            documentTypeRepository = documentTypeRepository,
+            badgeFunction = ::getBadges
+        )
+    }
+
+    private val readerTrust = SuspendInitializer {
+        val walletBackendUrl = settingsModel.walletBackendUrl.value ?: BuildConfig.BACKEND_URL
+        Logger.i(TAG, "Using wallet backend URL $walletBackendUrl")
+
+        walletClient = WalletClient.create(
+            clientType = ClientType.ANDROID,
+            url = walletBackendUrl,
+            secret = BuildConfig.BACKEND_SECRET,
+            storage = storage,
+            secureArea = secureArea,
+            httpClientEngineFactory = Android,
+            numReaderKeys = 10,
+            clientDevice = getAndroidClientDevice(),
+            clientPlatform = getAndroidClientPlatform()
+        )
+
+        userReaderTrustManager = TrustManager(
+            storage = storage,
+            identifier = "userReaderTrustManager"
+        )
+        val trustManager = CompositeTrustManager(
+            trustManagers = listOf(walletClient.readerTrustManager, userReaderTrustManager),
+            identifier = "readerTrustManager"
+        )
+
+        documentStore.clearOnSignOut(walletClient, appScope)
+        trustManager
+    }
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val fullInitialization = SuspendInitializer { initializeFullApp() }
+
+    private suspend fun initializeFullApp() {
+        documentModel = documentModelInitializer.get()
+        readerTrustManager = readerTrust.get()
+        externalNfcReaderStore = ExternalNfcReaderStore.create(storage)
         try {
             registerForCredmanCredentialOffers(
                 title = BuildConfig.APP_NAME,
@@ -310,9 +318,21 @@ class App private constructor() {
             if (e is CancellationException) throw e
             Logger.w(TAG, "Error registering for credential offers with W3C DC API", e)
         }
-        settingsModel = SettingsModel.create(storage)
-        val walletBackendUrl = settingsModel.walletBackendUrl.value ?: BuildConfig.BACKEND_URL
-        Logger.i(TAG, "Using wallet backend URL $walletBackendUrl")
+
+        val digitalCredentials = DigitalCredentialsCredman.create()
+        if (digitalCredentials.registerAvailable) {
+            try {
+                digitalCredentials.register(
+                    documentStore = documentStore,
+                    documentTypeRepository = documentTypeRepository,
+                )
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Logger.w(TAG, "Error registering with W3C DC API", e)
+            }
+        }
+
+        PeriodicBookkeepingScheduler.schedulePeriodicBookkeeping(applicationContext)
 
         provisioningModel = ProvisioningModel(
             documentProvisioningHandler = DocumentProvisioningHandler(
@@ -369,18 +389,6 @@ class App private constructor() {
             authorizationSecureArea = secureArea,
             eventLogger = eventLogger
         )
-        walletClient = WalletClient.create(
-            clientType = ClientType.ANDROID,
-            url = walletBackendUrl,
-            secret = BuildConfig.BACKEND_SECRET,
-            storage = storage,
-            secureArea = secureArea,
-            httpClientEngineFactory = Android,
-            numReaderKeys = 10,
-            clientDevice = getAndroidClientDevice(),
-            clientPlatform = getAndroidClientPlatform()
-        )
-
         userIssuerTrustManager = TrustManager(
             storage = storage,
             identifier = "userIssuerTrustManager"
@@ -390,32 +398,44 @@ class App private constructor() {
             identifier = "issuerTrustManager"
         )
 
-        userReaderTrustManager = TrustManager(
-            storage = storage,
-            identifier = "userReaderTrustManager"
-        )
-        readerTrustManager = CompositeTrustManager(
-            trustManagers = listOf(walletClient.readerTrustManager, userReaderTrustManager),
-            identifier = "readerTrustManager"
-        )
+        userIssuerTrustManagerModel = TrustManagerModel(userIssuerTrustManager, appScope)
+        backendIssuerTrustManagerModel = TrustManagerModel(walletClient.issuerTrustManager, appScope)
+        userReaderTrustManagerModel = TrustManagerModel(userReaderTrustManager, appScope)
+        backendReaderTrustManagerModel = TrustManagerModel(walletClient.readerTrustManager, appScope)
 
-        val coroutineScope = CoroutineScope(Dispatchers.IO)
-        documentStore.clearOnSignOut(walletClient, coroutineScope)
-        userIssuerTrustManagerModel = TrustManagerModel(userIssuerTrustManager, coroutineScope)
-        backendIssuerTrustManagerModel = TrustManagerModel(walletClient.issuerTrustManager, coroutineScope)
-        userReaderTrustManagerModel = TrustManagerModel(userReaderTrustManager, coroutineScope)
-        backendReaderTrustManagerModel = TrustManagerModel(walletClient.readerTrustManager, coroutineScope)
-
-        externalNfcReaderStore = ExternalNfcReaderStore.create(storage)
         proximityReaderModel = ProximityReaderModel()
         revocationChecker = CachingRevocationChecker(
             storage = storage,
             httpClient = HttpClient(Android)
         )
 
-        PeriodicBookkeepingScheduler.schedulePeriodicBookkeeping(applicationContext)
+        if (digitalCredentials.registerAvailable) {
+            // Re-register if document store changes...
+            appScope.launch {
+                documentStore.eventFlow
+                    .onEach { event ->
+                        if (event is DocumentCredentialUsageUpdated) {
+                            return@onEach
+                        }
+                        Logger.i(
+                            TAG,
+                            "DocumentStore event ${event::class.simpleName} ${event.documentId}"
+                        )
+                        try {
+                            digitalCredentials.register(
+                                documentStore = documentStore,
+                                documentTypeRepository = documentTypeRepository,
+                            )
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            Logger.w(TAG, "Error registering with W3C DC API", e)
+                        }
+                    }
+                    .launchIn(this)
+            }
+        }
 
-        CoroutineScope(Dispatchers.IO).launch {
+        appScope.launch {
             combine(
                 mainActivityResumed,
                 mainActivityCurrentDestination,
@@ -472,7 +492,7 @@ class App private constructor() {
             val documentsToCheck = if (preselectedDocuments.isNotEmpty()) {
                 preselectedDocuments
             } else {
-                documentModel.documentInfos.value.map { it.document }
+                documentModelInitializer.get().documentInfos.value.map { it.document }
             }
 
             presentmentData.checkPreconsent(
@@ -948,50 +968,32 @@ class App private constructor() {
 
     companion object {
         private const val TAG = "App"
-        private var app: App? = null
-        private val lock = Mutex()
+        private val cryptoProvider = SuspendInitializer { initializeCryptoProvider() }
+        private val presentmentInstance = SuspendInitializer {
+            cryptoProvider.get()
+            App().apply { initializePresentment() }
+        }
 
         const val ACTION_VIEW_DOCUMENT = "${BuildConfig.ANDROID_APP_ID}.action.viewDocument"
         const val ACTION_VIEW_EVENT = "${BuildConfig.ANDROID_APP_ID}.action.viewEvent"
 
-        private var cryptoInitialized = false
-        private val cryptoInitLock = Mutex()
-
         // Need this for Brainpool support... maybe make it a build setting if some downstream don't want
         // (or can't) use BouncyCastle.
-        private suspend fun cryptoInit() {
-            cryptoInitLock.withLock {
-                if (!cryptoInitialized) {
-                    Logger.i(TAG, "Forcing BouncyCastle to the top of the JCA provider list")
-                    Security.removeProvider(BouncyCastleProvider.PROVIDER_NAME)
-                    Security.insertProviderAt(BouncyCastleProvider(), 1)
-                    cryptoInitialized = true
-                }
-            }
+        private fun initializeCryptoProvider() {
+            Logger.i(TAG, "Forcing BouncyCastle to the top of the JCA provider list")
+            Security.removeProvider(BouncyCastleProvider.PROVIDER_NAME)
+            Security.insertProviderAt(BouncyCastleProvider(), 1)
         }
 
-        suspend fun getInstance(): App {
-            lock.withLock {
-                if (app != null) {
-                    return app!!
-                }
-                cryptoInit()
-                app = App()
-                app!!.initialize()
-                return app!!
-            }
+        suspend fun getInstance(): App = getPresentmentInstance().apply {
+            fullInitialization.get()
         }
 
-        suspend fun getPresentmentSource(): PresentmentSource {
-            // TODO: optimize this so we only initialize what's needed for the PresentmentSource
-            val app = getInstance()
-            return app.presentmentSource
-        }
+        internal suspend fun getPresentmentInstance(): App = presentmentInstance.get()
 
-        suspend fun getFaceMatcherRepository(): FaceMatcherRepository {
-            val app = getInstance()
-            return app.faceMatcherRepository
-        }
+        suspend fun getPresentmentSource(): PresentmentSource = getPresentmentInstance().presentmentSource
+
+        suspend fun getFaceMatcherRepository(): FaceMatcherRepository = getPresentmentInstance().faceMatcherRepository
     }
 }
 
