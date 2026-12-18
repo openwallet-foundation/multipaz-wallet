@@ -41,6 +41,7 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider
 import org.multipaz.cbor.DataItem
 import org.multipaz.compose.branding.Branding
 import org.multipaz.compose.document.DocumentModel
+import org.multipaz.compose.presentment.addDefaultComposeRenderers
 import org.multipaz.compose.prompt.PromptDialogs
 import org.multipaz.compose.trustmanagement.TrustManagerModel
 import org.multipaz.context.applicationContext
@@ -116,6 +117,8 @@ import org.multipaz.wallet.shared.toDataItem
 import java.security.Security
 
 import org.multipaz.nfc.ExternalNfcReaderStore
+import org.multipaz.prompt.TransactionDataRenderer
+import org.multipaz.prompt.TransactionDataRendererRepository
 import org.multipaz.provisioning.SelectedSecureArea
 import org.multipaz.wallet.android.worker.PeriodicBookkeepingScheduler
 import org.multipaz.revocation.CachingRevocationChecker
@@ -170,6 +173,7 @@ class App private constructor() {
     private lateinit var backendReaderTrustManagerModel: TrustManagerModel
     private lateinit var settingsModel: SettingsModel
     private lateinit var proximityReaderModel: ProximityReaderModel
+    private lateinit var transactionDataRendererRepository: TransactionDataRendererRepository
     private lateinit var revocationChecker: RevocationChecker
     lateinit var externalNfcReaderStore: ExternalNfcReaderStore
     private val promptModel = Platform.promptModel
@@ -209,6 +213,9 @@ class App private constructor() {
         documentTypeRepository.addKnownTypes()
         documentTypeRepository.addUtopiaTypes()
         documentStore = buildDocumentStore(storage = storage, secureAreaRepository = secureAreaRepository) {}
+        transactionDataRendererRepository = TransactionDataRendererRepository().apply {
+            addDefaultComposeRenderers()
+        }
         documentModel = DocumentModel.create(
             documentStore = documentStore,
             documentTypeRepository = documentTypeRepository,
@@ -254,6 +261,7 @@ class App private constructor() {
             domainsKeylessMdoc = listOf(Domains.DOMAIN_MDOC_KEYLESS, Domains.DOMAIN_MDOC_SOFTWARE),
             domainsKeyBoundSdJwt = listOf(Domains.DOMAIN_SDJWT_USER_AUTH, Domains.DOMAIN_SDJWT_SOFTWARE),
             domainsKeylessSdJwt = listOf(Domains.DOMAIN_SDJWT_KEYLESS, Domains.DOMAIN_SDJWT_SOFTWARE),
+            transactionDataRendererRepository = transactionDataRendererRepository
         )
         val digitalCredentials = DigitalCredentialsCredman.create()
         if (digitalCredentials.registerAvailable) {
@@ -502,6 +510,7 @@ class App private constructor() {
             preselectedDocuments = preselectedDocuments,
             onDocumentsInFocus = onDocumentsInFocus,
             consentOptions = consentOptionsForDeveloperMode(settingsModel.devMode.value),
+            transactionDataRendererRepository = transactionDataRendererRepository
         )
     }
 
